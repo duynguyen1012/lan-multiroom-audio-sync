@@ -198,9 +198,24 @@ def run_unit_tests() -> None:
     assert np.all(out[:7680] == 0)
     assert int(out[7680]) == 2880
     assert np.array_equal(out[7680:11520], np.arange(2880, 6720, dtype="<i2"))
-    print("[OK] Unit: LocalDelayedOutput continuous cursor & mute sync (exact sample 2880)")
+    # Flush / re-prime after silence must NOT replay stale samples from previous ring contents
+    lo.flush()
+    fresh = np.full((960, 2), 1234, dtype="<i2")
+    lo.push_frames(fresh, 48000)
+    lo._need_fade_in = False
+    after_flush = lo.read_next_block(480)[:, 0]
+    assert np.all(after_flush == 0), "Stale audio leaked after flush/re-prime!"
+    print("[OK] Unit: LocalDelayedOutput continuous cursor, mute sync & flush (zero stale replay)")
 
-    # 6. Physical microphone priority & silent mic warning (< -75 dBFS)
+    # 5b. Zero-allocation convert_int16_stereo_fast full-scale (-32768 / 32767) accuracy
+    extreme = np.array([[-32768, 1000], [500, 32767]], dtype="<i2")
+    fast_res = audio_capture.convert_int16_stereo_fast(extreme.tobytes(), stereo=True)
+    assert fast_res is not None
+    _, max_abs, l_pk, r_pk, _ = fast_res
+    assert max_abs == 32768 and abs(l_pk - 1.0) < 1e-6 and r_pk < 1.0
+    print("[OK] Unit: convert_int16_stereo_fast handles full-scale -32768 cleanly")
+
+    # 6. Physical microphone priority, preferred mic index resolution & silent mic warning (< -75 dBFS)
     fake_inputs = [
         {"index": 1, "name": "CABLE Output (VB-Audio Virtual Cable)", "is_default": True},
         {"index": 2, "name": "Stereo Mix (Realtek Audio)", "is_default": False},
@@ -208,10 +223,23 @@ def run_unit_tests() -> None:
     ]
     sorted_in, best_idx = audio_capture.select_preferred_input_device(fake_inputs, default_in_idx=1)
     assert best_idx == 3 and sorted_in[0]["is_virtual"] is False
+    old_inputs, old_def_in, old_pref = server.input_devices, server.default_input_index, server.preferred_mic_name
+    try:
+        server.input_devices = [
+            {"index": 10, "name": "USB Mic"},
+            {"index": 11, "name": "Microphone Array (Realtek(R) Audio)"},
+        ]
+        server.default_input_index = 11
+        server.preferred_mic_name = "USB Mic"
+        assert server._resolve_preferred_mic_index() == 10
+        server.preferred_mic_name = "Unplugged Mic"
+        assert server._resolve_preferred_mic_index() == 11
+    finally:
+        server.input_devices, server.default_input_index, server.preferred_mic_name = old_inputs, old_def_in, old_pref
     warn = server.check_mic_ambient_valid(-80.0)
     assert warn is not None and "-75 dBFS" in warn and "Privacy" in warn
     assert server.check_mic_ambient_valid(-50.0) is None
-    print("[OK] Unit: Physical mic priority & silent mic (< -75 dBFS) guard")
+    print("[OK] Unit: Physical mic priority, index shift resolution & silent mic (< -75 dBFS) guard")
 
     # 7. Auto leveling gain calculation including Local Output
     vols, _ = server.compute_auto_level_volumes(
@@ -419,6 +447,9 @@ def main() -> None:
             "createMediaStreamDestination",
             "IMA_STEP_TABLE",
             "blackoutOverlay",
+            "rawDriftMs > 30.0",
+            "updateVolumeUi",
+            "persistAndSyncSoon",
         ):
             assert tok in c_html, f"Missing '{tok}' in client.html"
 

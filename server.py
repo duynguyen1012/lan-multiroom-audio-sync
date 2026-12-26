@@ -456,14 +456,17 @@ def _clamp_vol(val: float) -> float:
     return max(0.0, min(2.0, round(float(val), 3)))
 
 
-def _build_snapshot(ip: str | None = None) -> dict[str, Any]:
-    chosen_ip = ip or selected_ip or primary_ip
-    client_url = _build_client_url(chosen_ip)
-    pref_mic_idx = default_input_index
+def _resolve_preferred_mic_index() -> int | None:
     if preferred_mic_name:
         matched_mic = next((d for d in input_devices if d["name"] == preferred_mic_name), None)
         if matched_mic is not None:
-            pref_mic_idx = matched_mic["index"]
+            return matched_mic["index"]
+    return default_input_index
+
+
+def _build_snapshot(ip: str | None = None) -> dict[str, Any]:
+    chosen_ip = ip or selected_ip or primary_ip
+    client_url = _build_client_url(chosen_ip)
     return {
         "primary_ip": primary_ip,
         "selected_ip": chosen_ip,
@@ -475,7 +478,7 @@ def _build_snapshot(ip: str | None = None) -> dict[str, Any]:
         "devices": loopback_devices,
         "default_device_index": default_device_index,
         "input_devices": input_devices,
-        "default_input_index": pref_mic_idx,
+        "default_input_index": _resolve_preferred_mic_index(),
         "output_devices": output_devices,
         "default_output_index": default_output_index,
         "audio": engine.get_status(),
@@ -715,6 +718,8 @@ async def _run_auto_leveling(mic_device_index: int | None) -> None:
     last_push = [0.0]
 
     def on_mic_progress(db_val: float) -> None:
+        if cancel_ev.is_set():
+            return
         now = time.perf_counter()
         if now - last_push[0] >= 0.08 and not loop.is_closed():
             last_push[0] = now
@@ -727,8 +732,8 @@ async def _run_auto_leveling(mic_device_index: int | None) -> None:
                 pass
 
     try:
-        # Suppress local laptop speaker during ambient & remote speaker measurements
-        engine.suppress_local_output = True
+        # Suppress & flush local laptop speaker immediately during ambient & remote measurements
+        engine.set_suppress_local_output(True)
         engine.set_click_test(False)
         calibration_target_client_id = "__silence__"
 
@@ -749,6 +754,11 @@ async def _run_auto_leveling(mic_device_index: int | None) -> None:
             "error": None,
         }
         await broadcast_auto_level()
+
+        # Brief settle so flushed speaker tail / room echo clears before measuring ambient
+        await asyncio.sleep(0.25)
+        if cancel_ev.is_set():
+            raise asyncio.CancelledError()
 
         ambient_db = await asyncio.to_thread(
             engine.measure_mic_db, mic_device_index, 0.8, cancel_ev, on_mic_progress
@@ -813,7 +823,7 @@ async def _run_auto_leveling(mic_device_index: int | None) -> None:
                     await _apply_client_params(other.client_id, muted=True, notify_admins=False)
             await broadcast_clients_list()
 
-            engine.suppress_local_output = False
+            engine.set_suppress_local_output(False)
             engine.configure_local_output(enabled=True, volume=1.0, muted=False)
             auto_level_state.update(
                 {
@@ -851,6 +861,7 @@ async def _run_auto_leveling(mic_device_index: int | None) -> None:
                 muted=old_lo_muted,
             )
             save_persisted_config()
+            await broadcast_admin({"type": "vu", "audio": engine.get_status()})
         applied_ok = True
         await broadcast_clients_list()
 
@@ -884,6 +895,7 @@ async def _run_auto_leveling(mic_device_index: int | None) -> None:
                 "phase": "error",
                 "message": "",
                 "current_name": "",
+                "results": [],
                 "error": str(exc),
             }
         )
@@ -892,7 +904,7 @@ async def _run_auto_leveling(mic_device_index: int | None) -> None:
         calibration_target_client_id = None
         engine.set_pink_noise(False)
         engine.set_click_test(prior_click)
-        engine.suppress_local_output = False
+        engine.set_suppress_local_output(False)
         if not applied_ok:
             for cid, (old_muted, old_vol) in prior_params.items():
                 if cid in clients:
@@ -1122,7 +1134,9 @@ async def api_status() -> JSONResponse:
 async def api_qr(ip: str | None = Query(default=None)) -> JSONResponse:
     global selected_ip
     chosen_ip = _validate_ip_param(ip)
-    selected_ip = chosen_ip
+    if chosen_ip != selected_ip:
+        selected_ip = chosen_ip
+        save_persisted_config()
     url = _build_client_url(chosen_ip)
     return JSONResponse(
         {
@@ -1142,13 +1156,14 @@ async def api_refresh_network() -> JSONResponse:
 @app.post("/api/devices/refresh")
 async def api_refresh_devices() -> JSONResponse:
     audio_status = _refresh_all_cached_devices()
+    pref_mic_idx = _resolve_preferred_mic_index()
     await broadcast_admin(
         {
             "type": "devices",
             "devices": loopback_devices,
             "default_device_index": default_device_index,
             "input_devices": input_devices,
-            "default_input_index": default_input_index,
+            "default_input_index": pref_mic_idx,
             "output_devices": output_devices,
             "default_output_index": default_output_index,
             "audio": audio_status,
@@ -1160,6 +1175,7 @@ async def api_refresh_devices() -> JSONResponse:
             "devices": loopback_devices,
             "default_device_index": default_device_index,
             "input_devices": input_devices,
+            "default_input_index": pref_mic_idx,
             "output_devices": output_devices,
             "audio": audio_status,
         }
@@ -1465,7 +1481,7 @@ async def ws_admin_endpoint(ws: WebSocket) -> None:
                         "devices": loopback_devices,
                         "default_device_index": default_device_index,
                         "input_devices": input_devices,
-                        "default_input_index": default_input_index,
+                        "default_input_index": _resolve_preferred_mic_index(),
                         "output_devices": output_devices,
                         "default_output_index": default_output_index,
                         "audio": audio_status,

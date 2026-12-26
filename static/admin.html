@@ -723,18 +723,25 @@
 
       function populateMicSelect(inputs, defaultIdx) {
         const sel = el("micSelect");
-        const prev = sel.value;
+        const prevName = sel.selectedOptions && sel.selectedOptions[0]
+          ? sel.selectedOptions[0].dataset.name || ""
+          : "";
         sel.innerHTML = "";
         if (!inputs || !inputs.length) {
           sel.innerHTML = '<option value="">Không tìm thấy micro laptop</option>';
           return;
         }
+        const hasDefault = defaultIdx !== null && defaultIdx !== undefined
+          && inputs.some((d) => d.index === defaultIdx);
         inputs.forEach((d) => {
           const opt = document.createElement("option");
           opt.value = String(d.index);
+          opt.dataset.name = d.name || "";
           const vTag = d.is_virtual ? "[Ảo] " : "";
           opt.textContent = `${d.is_default ? "★ " : ""}${vTag}${d.name}`;
-          if ((prev && String(d.index) === prev) || (!prev && d.index === defaultIdx)) opt.selected = true;
+          if (hasDefault ? d.index === defaultIdx : (prevName && d.name === prevName)) {
+            opt.selected = true;
+          }
           sel.appendChild(opt);
         });
       }

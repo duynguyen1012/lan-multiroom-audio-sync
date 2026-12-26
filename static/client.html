@@ -820,6 +820,14 @@
           s.connect(audioCtx.destination);
           s.start(0);
         } catch {}
+        if (outputRoute === "mediastream") {
+          try {
+            const p = el("streamAudio").play();
+            if (p && typeof p.catch === "function") p.catch(() => fallbackToDirectOutput());
+          } catch {
+            fallbackToDirectOutput();
+          }
+        }
         resumeBannerEl.classList.remove("show");
       });
 
@@ -860,10 +868,7 @@
         return `${v >= 0 ? "+" : ""}${Number(v).toFixed(1)} dB`;
       }
 
-      function syncUiFromCfg() {
-        el("nameInput").value = cfg.name;
-        el("delaySlider").value = String(cfg.delayMs);
-        el("delayVal").textContent = `${cfg.delayMs} ms`;
+      function updateVolumeUi() {
         const pct = Math.round(cfg.volume * 100);
         el("volSlider").value = String(pct);
         el("volSlider").classList.toggle("boost-range", pct > 100);
@@ -872,6 +877,13 @@
         el("volHint").innerHTML = pct > 100
           ? `⚡ <strong>Chế độ Boost (${pct}%)</strong> — Soft Limiter đang chống rè vỡ tiếng.`
           : `Có <strong>DynamicsCompressorNode</strong> bảo vệ chống rè vỡ tiếng khi tăng trên 100%.`;
+      }
+
+      function syncUiFromCfg() {
+        el("nameInput").value = cfg.name;
+        el("delaySlider").value = String(cfg.delayMs);
+        el("delayVal").textContent = `${cfg.delayMs} ms`;
+        updateVolumeUi();
         const muteBtn = el("muteBtn");
         muteBtn.classList.toggle("muted", cfg.muted);
         muteBtn.textContent = cfg.muted ? "🔇 Đã tắt" : "🔊 Bật";
@@ -1200,7 +1212,7 @@
           if (!forceResync && nextPlayTimeSec > 0 && nextPlayTimeSec < nowSec + 0.008) {
             underruns++;
           }
-          if (forceResync || nextPlayTimeSec > nowSec + 0.15) {
+          if (forceResync || (nextPlayTimeSec > nowSec && rawDriftMs > 30.0) || nextPlayTimeSec > nowSec + 0.15) {
             stopAllScheduledAudio(true);
           }
           nextPlayTimeSec = Math.max(nowSec + 0.025, idealPlayCtx);
@@ -1586,27 +1598,51 @@
         }, 300);
       });
 
-      const updateDelay = (val) => {
+      let sliderPersistTimer = null;
+      const persistAndSyncSoon = (immediate = false) => {
+        if (immediate) {
+          clearTimeout(sliderPersistTimer);
+          sliderPersistTimer = null;
+          saveConfig();
+          sendStateTelemetry();
+          return;
+        }
+        if (!sliderPersistTimer) {
+          sliderPersistTimer = setTimeout(() => {
+            sliderPersistTimer = null;
+            saveConfig();
+            sendStateTelemetry();
+          }, 55);
+        }
+      };
+
+      const updateDelay = (val, immediate = true) => {
         const clamped = Math.max(0, Math.min(600, Math.round(val / 5) * 5));
         cfg.delayMs = clamped;
         forceResync = true;
         el("delaySlider").value = String(clamped);
         el("delayVal").textContent = `${clamped} ms`;
-        saveConfig();
-        sendStateTelemetry();
+        persistAndSyncSoon(immediate);
       };
 
-      el("delaySlider").addEventListener("input", () => updateDelay(Number(el("delaySlider").value)));
-      el("delayMinus").addEventListener("click", () => updateDelay(cfg.delayMs - 5));
-      el("delayPlus").addEventListener("click", () => updateDelay(cfg.delayMs + 5));
+      el("delaySlider").addEventListener("input", () => updateDelay(Number(el("delaySlider").value), false));
+      el("delaySlider").addEventListener("change", () => updateDelay(Number(el("delaySlider").value), true));
+      el("delayMinus").addEventListener("click", () => updateDelay(cfg.delayMs - 5, true));
+      el("delayPlus").addEventListener("click", () => updateDelay(cfg.delayMs + 5, true));
 
       el("volSlider").addEventListener("input", () => {
         const pct = Math.max(0, Math.min(200, Number(el("volSlider").value)));
         cfg.volume = pct / 100;
         applyGain();
-        syncUiFromCfg();
-        saveConfig();
-        sendStateTelemetry();
+        updateVolumeUi();
+        persistAndSyncSoon(false);
+      });
+      el("volSlider").addEventListener("change", () => {
+        const pct = Math.max(0, Math.min(200, Number(el("volSlider").value)));
+        cfg.volume = pct / 100;
+        applyGain();
+        updateVolumeUi();
+        persistAndSyncSoon(true);
       });
 
       el("muteBtn").addEventListener("click", () => {
@@ -1624,8 +1660,14 @@
           cfg[field] = val;
           el(valId).textContent = fmtDb(val);
           applyEq();
-          saveConfig();
-          sendStateTelemetry();
+          persistAndSyncSoon(false);
+        });
+        el(inputId).addEventListener("change", () => {
+          const val = clampEq(el(inputId).value);
+          cfg[field] = val;
+          el(valId).textContent = fmtDb(val);
+          applyEq();
+          persistAndSyncSoon(true);
         });
       };
       bindEq("eqBass", "eqBassVal", "eqBass");

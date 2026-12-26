@@ -235,8 +235,8 @@ def convert_int16_stereo_fast(
 
     left = frames_i16[:, 0]
     right = frames_i16[:, 1]
-    l_abs_max = int(np.max(np.abs(left.astype(np.int32))))
-    r_abs_max = int(np.max(np.abs(right.astype(np.int32))))
+    l_abs_max = max(-int(left.min()), int(left.max()))
+    r_abs_max = max(-int(right.min()), int(right.max()))
     max_abs = l_abs_max if l_abs_max >= r_abs_max else r_abs_max
     l_peak = l_abs_max * INV_32768
     r_peak = r_abs_max * INV_32768
@@ -344,6 +344,16 @@ class LocalDelayedOutput:
             if not self._muted:
                 self._need_fade_in = True
 
+    def flush(self) -> None:
+        """Clear buffered audio immediately so resume/Auto Leveling never replays stale samples."""
+        with self._lock:
+            self._ring.fill(0)
+            self._write_pos = 0
+            self._read_pos = 0
+            self._primed = False
+            self._need_fade_in = True
+            self._last_write_perf = 0.0
+
     def push_frames(self, seg_i16: np.ndarray, src_sr: int) -> None:
         """Write int16 frames (N, 1) or (N, 2) into the circular delay buffer."""
         if not self.active or seg_i16.size == 0:
@@ -379,11 +389,13 @@ class LocalDelayedOutput:
             wp = self._write_pos
 
             if not self._primed:
-                # Start reading `target_delay` zeros behind the very first written sample
+                # Zero stale samples from before silence/DTX/flush so resume never replays old audio
+                self._ring.fill(0)
+                wp = 0
                 target_delay = max(
                     0, min(ring_len - max(n, 2048), int(round(self._delay_ms * out_sr / 1000.0)))
                 )
-                self._read_pos = (wp - target_delay) % ring_len
+                self._read_pos = (-target_delay) % ring_len
                 self._primed = True
                 self._need_fade_in = True
 
@@ -946,6 +958,13 @@ class AudioCaptureEngine:
         with self._lock:
             self.base_buffer_ms = max(60, min(200, int(buffer_ms)))
             self._local_output.set_delay_ms(self.base_buffer_ms + self.local_output_delay_ms)
+
+    def set_suppress_local_output(self, suppressed: bool) -> None:
+        """Temporarily suppress & immediately flush Local Output (e.g., during Auto Leveling)."""
+        with self._lock:
+            self.suppress_local_output = bool(suppressed)
+        if suppressed:
+            self._local_output.flush()
 
     def _configure_local_output_locked(
         self,
