@@ -1,0 +1,1440 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LAN Multi-Room Audio Sync v2 — Quản trị</title>
+  <link rel="icon" type="image/svg+xml" href="/static/icon.svg" />
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1a2438;
+      --border: #25334d;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #22d3ee;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --pink: #ec4899;
+      --red: #ef4444;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body { overflow-x: hidden; max-width: 100%; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: radial-gradient(circle at top right, #13203d 0%, var(--bg) 48%);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.45;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 1220px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 15px 20px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      width: 42px; height: 42px; border-radius: 11px;
+      background: linear-gradient(135deg, var(--accent), #6366f1);
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+      box-shadow: 0 6px 18px rgba(56, 189, 248, 0.25);
+    }
+    .logo svg { width: 24px; height: 24px; fill: #06101f; }
+    .brand h1 { font-size: 1.16rem; font-weight: 700; letter-spacing: -0.01em; }
+    .brand p { font-size: 0.8rem; color: var(--muted); }
+
+    .header-pills { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 6px 12px; border-radius: 999px; font-size: 0.79rem; font-weight: 600;
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--text); white-space: nowrap;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+    .dot.ok { background: var(--green); box-shadow: 0 0 8px var(--green); }
+    .dot.err { background: var(--red); box-shadow: 0 0 8px var(--red); }
+
+    .alert {
+      display: none; align-items: flex-start; gap: 12px;
+      padding: 13px 17px; border-radius: var(--radius);
+      border: 1px solid rgba(245, 158, 11, 0.55); background: rgba(245, 158, 11, 0.12);
+      color: #fde68a; font-size: 0.88rem;
+    }
+    .alert.show { display: flex; }
+    .alert.error {
+      border-color: rgba(239, 68, 68, 0.6); background: rgba(239, 68, 68, 0.13); color: #fecaca;
+    }
+    .alert strong { color: #fff; }
+    .alert-icon { font-size: 1.2rem; line-height: 1.2; flex-shrink: 0; }
+
+    .top-grid {
+      display: grid;
+      grid-template-columns: 350px 1fr;
+      gap: 16px;
+    }
+    .tools-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 960px) {
+      .top-grid, .tools-grid { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 17px 19px;
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+      min-width: 0;
+    }
+
+    .card-title {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; font-size: 0.95rem; font-weight: 700; color: var(--text);
+    }
+    .card-sub { font-size: 0.78rem; color: var(--muted); font-weight: 400; }
+
+    .qr-wrap {
+      display: flex; justify-content: center; align-items: center;
+      background: #ffffff; border-radius: 12px; padding: 11px;
+      width: fit-content; margin: 0 auto; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+    }
+    .qr-wrap svg { width: 186px; height: 186px; display: block; }
+
+    .field-label { font-size: 0.77rem; color: var(--muted); font-weight: 600; margin-bottom: 4px; display: block; }
+    select, button { font-family: inherit; font-size: 0.86rem; }
+    select {
+      width: 100%; background: var(--surface-2); color: var(--text);
+      border: 1px solid var(--border); border-radius: 9px; padding: 8px 11px; outline: none; cursor: pointer;
+    }
+    select:focus { border-color: var(--accent); }
+
+    .url-box {
+      display: flex; align-items: center; gap: 8px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 9px; padding: 6px 6px 6px 12px;
+    }
+    .url-text {
+      flex: 1; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.82rem; color: var(--accent-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer;
+    }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 13px; border-radius: 9px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--text); font-weight: 600; cursor: pointer;
+      transition: background 0.15s, border-color 0.15s; white-space: nowrap;
+    }
+    .btn:hover { background: #23314d; border-color: #3b4f73; }
+    .btn.primary { background: var(--accent); color: #061322; border-color: var(--accent); }
+    .btn.primary:hover { background: #7dd3fc; }
+    .btn.pink { background: rgba(236, 72, 153, 0.18); border-color: rgba(236, 72, 153, 0.6); color: #fbcfe8; }
+    .btn.pink:hover { background: rgba(236, 72, 153, 0.3); }
+    .btn.pink.active { background: var(--pink); color: #fff; border-color: #f472b6; }
+    .btn.sm { padding: 5px 10px; font-size: 0.78rem; border-radius: 8px; }
+
+    .row-inline { display: flex; gap: 8px; align-items: center; flex-wrap: nowrap; min-width: 0; }
+    .row-inline > select { flex: 1; min-width: 0; }
+    .lo-controls-grid { display: grid; grid-template-columns: 1.15fr 1.25fr; gap: 12px; }
+    .al-error-box {
+      display: none;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(239, 68, 68, 0.7);
+      background: rgba(239, 68, 68, 0.16);
+      color: #fecaca;
+      font-size: 0.82rem;
+      font-weight: 600;
+      line-height: 1.4;
+    }
+    .al-error-box.show { display: block; }
+
+    /* Mobile-friendly touch & layout polish when Admin Dashboard is opened on phone */
+    @media (max-width: 640px) {
+      body { padding: 10px; }
+      .header { padding: 12px 13px; }
+      .card { padding: 13px 12px; }
+      .card-title { flex-wrap: wrap; }
+      .row-inline { flex-wrap: wrap; }
+      .row-inline > select { flex: 1 1 100%; }
+      .lo-controls-grid { grid-template-columns: 1fr; }
+      .btn { min-height: 40px; }
+      .btn.sm { min-height: 36px; padding: 6px 10px; }
+      .step-btn, .mute-btn { min-height: 38px; padding: 6px 10px; }
+      .click-btn { min-height: 48px; }
+      input[type="range"] { height: 10px; touch-action: pan-y; }
+      input[type="range"]::-webkit-slider-thumb { width: 26px; height: 26px; }
+      input[type="range"]::-moz-range-thumb { width: 24px; height: 24px; }
+      .qr-wrap svg { width: 168px; height: 168px; }
+      .seg-btn { min-height: 38px; padding: 7px 4px; font-size: 0.74rem; }
+    }
+
+    .vu-box {
+      background: #0c1424; border: 1px solid var(--border); border-radius: 10px;
+      padding: 11px 13px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .vu-header { display: flex; align-items: center; justify-content: space-between; font-size: 0.79rem; gap: 8px; }
+    .vu-status { font-weight: 600; color: var(--muted); }
+    .vu-status.active { color: var(--green); }
+    .vu-status.click { color: var(--amber); }
+    .vu-status.pink { color: #f472b6; }
+    .vu-status.err { color: var(--red); }
+    .vu-db { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--text); font-weight: 700; }
+    .vu-row { display: flex; align-items: center; gap: 10px; }
+    .vu-ch { width: 14px; font-size: 0.72rem; font-weight: 700; color: var(--muted); text-align: center; }
+    .vu-track { position: relative; flex: 1; height: 11px; border-radius: 6px; background: #172237; overflow: hidden; }
+    .vu-fill {
+      height: 100%; width: 0%; border-radius: 6px;
+      background: linear-gradient(90deg, #22c55e 0%, #84cc16 62%, #f59e0b 84%, #ef4444 100%);
+      transition: width 60ms linear;
+    }
+    .vu-peak { position: absolute; top: 0; bottom: 0; width: 2px; background: #f8fafc; left: 0%; opacity: 0.85; pointer-events: none; }
+
+    .subpanel {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 11px;
+      padding: 11px 13px; display: flex; flex-direction: column; gap: 9px;
+    }
+    .controls-grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 12px; }
+    @media (max-width: 680px) { .controls-grid { grid-template-columns: 1fr; } }
+
+    .segmented {
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      background: #0d1526; border: 1px solid var(--border); border-radius: 9px; padding: 3px; gap: 3px;
+    }
+    .seg-btn {
+      border: none; background: transparent; color: var(--muted); padding: 7px 6px;
+      border-radius: 7px; font-weight: 700; font-size: 0.78rem; cursor: pointer;
+      transition: background 0.15s, color 0.15s; text-align: center;
+    }
+    .seg-btn.active { background: var(--accent); color: #061322; }
+    .seg-btn.adpcm.active { background: linear-gradient(135deg, #22c55e, #22d3ee); color: #041914; }
+
+    .bw-info { font-size: 0.77rem; color: var(--muted); display: flex; justify-content: space-between; gap: 8px; }
+    .bw-info strong { color: var(--text); }
+
+    .click-btn {
+      width: 100%; padding: 10px 12px; border-radius: 10px;
+      border: 1px solid rgba(245, 158, 11, 0.45); background: rgba(245, 158, 11, 0.12);
+      color: #fde68a; font-weight: 700; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 9px;
+    }
+    .click-btn.active {
+      background: linear-gradient(135deg, #f59e0b, #fb923c); color: #1c1002;
+      border-color: #fbbf24; box-shadow: 0 0 22px rgba(245, 158, 11, 0.4);
+    }
+    .beat-dot { width: 11px; height: 11px; border-radius: 50%; background: rgba(255, 255, 255, 0.35); transition: transform 80ms; }
+    .beat-dot.pulse { transform: scale(1.65); background: #fff; box-shadow: 0 0 12px #fff; }
+
+    /* Progress & Auto-level results */
+    .prog-track { height: 8px; border-radius: 999px; background: #0d1526; border: 1px solid var(--border); overflow: hidden; }
+    .prog-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #ec4899, #38bdf8); transition: width 150ms linear; }
+    .al-results { display: flex; flex-wrap: wrap; gap: 6px; font-size: 0.76rem; }
+    .al-chip {
+      background: #0d1526; border: 1px solid var(--border); border-radius: 8px;
+      padding: 4px 8px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    .al-chip.warn { border-color: rgba(245, 158, 11, 0.55); color: #fde68a; }
+
+    /* Toggle switch */
+    .switch-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .switch {
+      position: relative; display: inline-block; width: 46px; height: 26px; flex-shrink: 0;
+    }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .switch-slider {
+      position: absolute; cursor: pointer; inset: 0; background: #0d1526;
+      border: 1px solid var(--border); border-radius: 999px; transition: .2s;
+    }
+    .switch-slider:before {
+      position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px;
+      background: #cbd5e1; border-radius: 50%; transition: .2s;
+    }
+    .switch input:checked + .switch-slider { background: rgba(34, 197, 94, 0.35); border-color: var(--green); }
+    .switch input:checked + .switch-slider:before { transform: translateX(20px); background: #22c55e; }
+
+    .badge-safe {
+      font-size: 0.72rem; font-weight: 700; padding: 3px 8px; border-radius: 999px;
+      background: rgba(34, 197, 94, 0.14); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.4);
+    }
+    .badge-warn {
+      font-size: 0.72rem; font-weight: 700; padding: 3px 8px; border-radius: 999px;
+      background: rgba(245, 158, 11, 0.16); color: #fde68a; border: 1px solid rgba(245, 158, 11, 0.5);
+    }
+
+    /* Speakers */
+    .speakers-list { display: flex; flex-direction: column; gap: 12px; }
+    .empty-state {
+      border: 1px dashed var(--border); border-radius: 12px;
+      padding: 34px 20px; text-align: center; color: var(--muted); font-size: 0.9rem;
+    }
+    .empty-state strong { color: var(--text); }
+
+    .speaker-card {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px;
+      padding: 14px 16px; display: flex; flex-direction: column; gap: 11px;
+    }
+    .speaker-card.feedback {
+      border-color: rgba(245, 158, 11, 0.7);
+      background: linear-gradient(180deg, rgba(245, 158, 11, 0.08), var(--surface-2));
+    }
+    .speaker-card.muted { opacity: 0.78; }
+
+    .spk-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 9px; }
+    .spk-identity { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .spk-name { font-size: 0.99rem; font-weight: 700; color: #fff; }
+    .spk-ip {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.75rem;
+      color: var(--muted); background: #0d1526; padding: 2px 7px; border-radius: 6px; border: 1px solid var(--border);
+    }
+    .icon-btn {
+      background: transparent; border: 1px solid transparent; color: var(--muted);
+      border-radius: 6px; padding: 2px 6px; font-size: 0.85rem; cursor: pointer;
+    }
+    .icon-btn:hover { color: var(--accent-2); border-color: var(--border); background: #0d1526; }
+
+    .tag { font-size: 0.72rem; font-weight: 700; padding: 3px 8px; border-radius: 999px; border: 1px solid transparent; }
+    .tag.synced { background: rgba(34, 197, 94, 0.14); color: #86efac; border-color: rgba(34, 197, 94, 0.4); }
+    .tag.adjusting { background: rgba(56, 189, 248, 0.14); color: #7dd3fc; border-color: rgba(56, 189, 248, 0.4); }
+    .tag.waiting { background: rgba(148, 163, 184, 0.14); color: #cbd5e1; border-color: rgba(148, 163, 184, 0.35); }
+    .tag.muted { background: rgba(239, 68, 68, 0.16); color: #fca5a5; border-color: rgba(239, 68, 68, 0.4); }
+    .tag.warn { background: rgba(245, 158, 11, 0.18); color: #fde68a; border-color: rgba(245, 158, 11, 0.5); }
+
+    .spk-metrics { display: flex; flex-wrap: wrap; gap: 6px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.75rem; color: var(--muted); }
+    .metric { background: #0d1526; border: 1px solid var(--border); padding: 3px 8px; border-radius: 7px; }
+    .metric span { color: var(--text); font-weight: 600; }
+    .metric.warn { border-color: rgba(245, 158, 11, 0.55); background: rgba(245, 158, 11, 0.12); color: #fde68a; }
+    .metric.warn span { color: #fef08a; }
+
+    .spk-controls { display: grid; grid-template-columns: 1.4fr 1.1fr; gap: 15px; align-items: center; }
+    @media (max-width: 780px) { .spk-controls { grid-template-columns: 1fr; } }
+
+    .ctrl-group { display: flex; flex-direction: column; gap: 5px; }
+    .ctrl-head { display: flex; justify-content: space-between; align-items: center; font-size: 0.79rem; color: var(--muted); }
+    .ctrl-val { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-weight: 700; color: var(--accent-2); font-size: 0.86rem; }
+    .ctrl-val.boost { color: #fbbf24; }
+
+    .slider-row { display: flex; align-items: center; gap: 7px; }
+
+    input[type="range"] {
+      flex: 1; -webkit-appearance: none; appearance: none; height: 7px;
+      border-radius: 999px; background: #0d1526; border: 1px solid var(--border); outline: none; cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none; appearance: none; width: 17px; height: 17px; border-radius: 50%;
+      background: var(--accent); border: 2px solid #061322; cursor: pointer;
+    }
+    input[type="range"].boost-range::-webkit-slider-thumb { background: var(--amber); }
+
+    .step-btn {
+      padding: 4px 8px; font-size: 0.76rem; font-weight: 700; border-radius: 7px;
+      border: 1px solid var(--border); background: #0d1526; color: var(--text); cursor: pointer;
+    }
+    .step-btn:hover { border-color: var(--accent); color: var(--accent-2); }
+
+    .mute-btn {
+      min-width: 88px; padding: 6px 9px; font-size: 0.79rem; font-weight: 700;
+      border-radius: 8px; border: 1px solid var(--border); background: #0d1526; color: var(--text); cursor: pointer;
+    }
+    .mute-btn.muted { background: rgba(239, 68, 68, 0.22); border-color: rgba(239, 68, 68, 0.65); color: #fecaca; }
+
+    /* Compact 3-band EQ row inside speaker card */
+    .eq-strip {
+      display: grid; grid-template-columns: repeat(3, 1fr) auto; gap: 12px; align-items: center;
+      background: #0d1526; border: 1px solid var(--border); border-radius: 9px; padding: 8px 11px;
+    }
+    @media (max-width: 780px) { .eq-strip { grid-template-columns: 1fr; } }
+    .eq-cell { display: flex; flex-direction: column; gap: 4px; }
+    .eq-cell-head { display: flex; justify-content: space-between; font-size: 0.73rem; color: var(--muted); }
+    .eq-cell-head strong { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--text); }
+
+    .toast {
+      position: fixed; bottom: 18px; right: 18px; z-index: 50;
+      background: #0f172a; color: #e2e8f0; border: 1px solid var(--accent);
+      padding: 9px 14px; border-radius: 10px; font-size: 0.84rem; font-weight: 600;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45); opacity: 0; transform: translateY(8px);
+      pointer-events: none; transition: opacity 0.18s, transform 0.18s;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M3 10v4h4l5 5V5L7 10H3zm13.5 2c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
+        </div>
+        <div>
+          <h1>LAN Multi-Room Audio Sync v2</h1>
+          <p>WASAPI Loopback · Stereo ADPCM 4-bit · EQ 3 dải · Soft Limiter · Auto Leveling</p>
+        </div>
+      </div>
+      <div class="header-pills">
+        <div class="pill"><span class="dot" id="wsDot"></span><span id="wsText">Đang kết nối...</span></div>
+        <div class="pill" id="modeBadge">48kHz Stereo PCM · 1536 kbps</div>
+        <div class="pill" id="countBadge">0 loa đang kết nối</div>
+      </div>
+    </header>
+
+    <div class="alert" id="feedbackAlert" role="alert">
+      <div class="alert-icon">⚠️</div>
+      <div>
+        <strong>Cảnh báo vòng lặp âm thanh (Feedback Loop):</strong>
+        Phát hiện trang <code>/client</code> đang mở ngay trên chính laptop này. Nếu laptop đang thu <strong>Default Output</strong>, hãy đóng tab <code>/client</code> trên laptop để tránh tạo tiếng hú và vọng lặp vô tận!
+      </div>
+    </div>
+
+    <div class="alert error" id="audioErrorAlert" role="alert">
+      <div class="alert-icon">❌</div>
+      <div><strong>Lỗi thu âm thanh:</strong> <span id="audioErrorText"></span></div>
+    </div>
+
+    <!-- Row 1: QR + Audio Capture & Mode -->
+    <div class="top-grid">
+      <section class="card">
+        <div class="card-title">
+          <span>Kết nối nhanh bằng QR Code</span>
+          <span class="card-sub">PWA / Thêm ra màn hình chính</span>
+        </div>
+        <div class="qr-wrap" id="qrContainer" aria-label="Mã QR kết nối loa"></div>
+        <div>
+          <label class="field-label" for="ipSelect">Card mạng LAN / Wi-Fi (ưu tiên 192.168.x.x)</label>
+          <div class="row-inline">
+            <select id="ipSelect"></select>
+            <button class="btn sm" id="refreshIpsBtn" type="button">Quét lại IP</button>
+          </div>
+        </div>
+        <div class="url-box">
+          <span class="url-text" id="clientUrlText" title="Nhấn để sao chép">http://...:8000/client</span>
+          <button class="btn primary sm" id="copyUrlBtn" type="button">Sao chép link</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-title">
+          <span>Nguồn thu âm thanh (WASAPI Loopback) & Cân loa</span>
+          <span class="card-sub" id="streamFormatSub">Đang khởi tạo...</span>
+        </div>
+
+        <div>
+          <label class="field-label" for="deviceSelect">Thiết bị đầu ra Windows đang thu tiếng</label>
+          <div class="row-inline">
+            <select id="deviceSelect"></select>
+            <button class="btn" id="refreshDevicesBtn" type="button">Làm mới</button>
+          </div>
+        </div>
+
+        <div class="vu-box">
+          <div class="vu-header">
+            <span class="vu-status" id="vuStatus">Đang chờ tín hiệu âm thanh...</span>
+            <span class="vu-db" id="vuDb">-60.0 dB</span>
+          </div>
+          <div class="vu-row">
+            <span class="vu-ch">L</span>
+            <div class="vu-track"><div class="vu-fill" id="vuFillL"></div><div class="vu-peak" id="vuPeakL"></div></div>
+          </div>
+          <div class="vu-row">
+            <span class="vu-ch">R</span>
+            <div class="vu-track"><div class="vu-fill" id="vuFillR"></div><div class="vu-peak" id="vuPeakR"></div></div>
+          </div>
+        </div>
+
+        <div class="controls-grid">
+          <div class="subpanel">
+            <div class="field-label" style="margin-bottom:0">Chế độ truyền tải mạng (3 mức)</div>
+            <div class="segmented" role="group" aria-label="Chế độ âm thanh">
+              <button class="seg-btn js-mode-btn active" data-mode="stereo_pcm" type="button">Stereo PCM</button>
+              <button class="seg-btn js-mode-btn adpcm" data-mode="stereo_adpcm" type="button">Stereo ADPCM</button>
+              <button class="seg-btn js-mode-btn" data-mode="mono_pcm" type="button">Mono PCM</button>
+            </div>
+            <div class="bw-info">
+              <span>Mỗi loa: <strong id="bwPerClient">1536 kbps</strong></span>
+              <span>Tổng: <strong id="bwTotal">0 kbps</strong></span>
+            </div>
+          </div>
+
+          <div class="subpanel">
+            <div class="field-label" style="margin-bottom:0">Công cụ cân độ trễ nhanh</div>
+            <button class="click-btn" id="clickTestBtn" type="button">
+              <span class="beat-dot" id="beatDot"></span>
+              <span id="clickTestLabel">Bật Click Test (1Hz)</span>
+            </button>
+            <div class="card-sub">ADPCM 4-bit (~387 kbps) tối ưu cho 5–10 loa Stereo mượt qua Wi-Fi.</div>
+          </div>
+        </div>
+
+        <div class="subpanel">
+          <div class="bw-info" style="align-items:center">
+            <span class="field-label" style="margin-bottom:0">Bộ đệm chống giật chung (Jitter Buffer)</span>
+            <span class="card-sub">Áp dụng tức thì cho tất cả loa</span>
+          </div>
+          <div class="segmented" role="group" aria-label="Bộ đệm chống giật">
+            <button class="seg-btn js-buf-btn" data-buf="80" type="button">80ms (Thấp)</button>
+            <button class="seg-btn js-buf-btn active" data-buf="100" type="button">100ms (Chuẩn)</button>
+            <button class="seg-btn js-buf-btn" data-buf="140" type="button">140ms (Ổn định)</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Row 2: Auto Leveling & Local Output Delay -->
+    <div class="tools-grid">
+      <!-- Auto Leveling -->
+      <section class="card">
+        <div class="card-title">
+          <span>🎛️ Cân âm lượng tự động (Auto Leveling)</span>
+          <span class="card-sub">Pink Noise 2.5s/loa + Micro laptop</span>
+        </div>
+        <div class="row-inline">
+          <select id="micSelect" aria-label="Chọn micro laptop"></select>
+          <button class="btn pink" id="autoLevelBtn" type="button">Cân âm lượng tự động</button>
+        </div>
+        <div class="prog-track"><div class="prog-fill" id="alProgFill"></div></div>
+        <div class="bw-info">
+          <span id="alStatusText">Đặt laptop ở vị trí nghe chính, giữ phòng yên tĩnh rồi bấm bắt đầu.</span>
+          <strong id="alLiveDb">-- dB</strong>
+        </div>
+        <div class="al-error-box" id="alErrorAlert" role="alert"></div>
+        <div class="al-results" id="alResults"></div>
+      </section>
+
+      <!-- Local Output Delay -->
+      <section class="card">
+        <div class="card-title">
+          <span>💻 Phát kèm loa máy tính (Local Output Delay)</span>
+          <span id="localSourceBadge" class="badge-warn">Nguồn thu thật</span>
+        </div>
+        <div class="switch-row">
+          <span class="card-sub">Dùng khi thu thiết bị ảo (<strong>VB-Cable</strong>). Khi bật, loa máy tính tự được đo chung trong <strong>Auto Leveling</strong>!</span>
+          <label class="switch" title="Bật/tắt phát kèm loa máy tính có delay">
+            <input type="checkbox" id="localOutputToggle" />
+            <span class="switch-slider"></span>
+          </label>
+        </div>
+        <div class="row-inline">
+          <select id="localOutputSelect" aria-label="Chọn loa thật trên Windows"></select>
+        </div>
+        <div class="lo-controls-grid">
+          <div class="ctrl-group">
+            <div class="ctrl-head">
+              <span>Delay thêm (0–600ms)</span>
+              <span class="ctrl-val" id="loDelayVal">0 ms</span>
+            </div>
+            <div class="slider-row">
+              <button class="step-btn" id="loDelayMinus" type="button">-5</button>
+              <input id="loDelaySlider" type="range" min="0" max="600" step="5" value="0" />
+              <button class="step-btn" id="loDelayPlus" type="button">+5</button>
+            </div>
+          </div>
+          <div class="ctrl-group">
+            <div class="ctrl-head">
+              <span>Âm lượng (0–200% · Soft-clipper)</span>
+              <span class="ctrl-val" id="loVolVal">80%</span>
+            </div>
+            <div class="slider-row">
+              <button class="mute-btn" id="loMuteBtn" type="button">🔊 Bật</button>
+              <input id="loVolSlider" type="range" min="0" max="200" step="1" value="80" />
+              <button class="step-btn" id="loVol100Btn" type="button" title="Đặt về 100%">100%</button>
+            </div>
+          </div>
+        </div>
+        <div class="card-sub" id="localOutputActiveInfo" style="color:#86efac; display:none;"></div>
+        <div class="card-sub" id="localOutputError" style="color:#fca5a5; display:none;"></div>
+      </section>
+    </div>
+
+    <!-- Row 3: Connected Speakers Control Panel -->
+    <section class="card">
+      <div class="card-title">
+        <span>Điều khiển từ xa toàn bộ loa (<span id="speakerCount">0</span>)</span>
+        <div class="row-inline" style="flex-wrap:wrap;">
+          <button class="btn sm" id="scaleVolDownBtn" type="button" title="Giảm đều 10% tất cả loa theo tỷ lệ đã cân">-10% Tất cả</button>
+          <button class="btn sm" id="scaleVolUpBtn" type="button" title="Tăng đều 10% tất cả loa theo tỷ lệ đã cân">+10% Tất cả</button>
+          <button class="btn sm" id="resetDelaysBtn" type="button">Đưa Delay về 0ms</button>
+          <button class="btn sm" id="muteAllBtn" type="button">Tắt tiếng tất cả</button>
+        </div>
+      </div>
+
+      <div class="speakers-list" id="speakersList">
+        <div class="empty-state">
+          Chưa có điện thoại/loa nào kết nối.<br />
+          Hãy quét mã QR ở trên bằng điện thoại rồi bấm <strong>"KẾT NỐI &amp; BẬT LOA"</strong>.
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (() => {
+      let ws = null;
+      let reconnectTimer = null;
+      let audioState = {
+        sample_rate: 48000,
+        channels: 2,
+        stereo: true,
+        audio_mode: "stereo_pcm",
+        click_test: false,
+        pink_noise: false,
+        is_virtual_capture: false,
+        bitrate_kbps: 1536,
+        beat_seq: 0,
+        status: "idle",
+        is_silent: true,
+        local_output: { enabled: false, device_index: null, delay_ms: 0, volume: 0.8, muted: false, error: null },
+      };
+      let localMutedState = false;
+      let autoLevelState = { running: false };
+      let clientsData = [];
+      let baseBufferMs = 100;
+      let lastBeatSeq = 0;
+      let peakL = 0;
+      let peakR = 0;
+      let allMutedState = false;
+
+      let activeDragKey = null;
+      window.addEventListener("pointerup", () => { activeDragKey = null; });
+      window.addEventListener("pointercancel", () => { activeDragKey = null; });
+      const throttleTimers = new Map();
+      const pendingPayloads = new Map();
+      let localOutThrottle = null;
+
+      const el = (id) => document.getElementById(id);
+
+      function showToast(msg) {
+        const t = el("toast");
+        t.textContent = msg;
+        t.classList.add("show");
+        clearTimeout(t._timer);
+        t._timer = setTimeout(() => t.classList.remove("show"), 2200);
+      }
+
+      function sendWS(obj) {
+        if (ws && ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify(obj));
+        }
+      }
+
+      function sendClientUpdateThrottled(clientId, field, value, immediate = false) {
+        const prev = pendingPayloads.get(clientId) || { type: "update_client", client_id: clientId };
+        prev[field] = value;
+        pendingPayloads.set(clientId, prev);
+
+        const flush = () => {
+          const payload = pendingPayloads.get(clientId);
+          if (payload) {
+            sendWS(payload);
+            pendingPayloads.delete(clientId);
+          }
+          throttleTimers.delete(clientId);
+        };
+
+        if (immediate) {
+          if (throttleTimers.has(clientId)) {
+            clearTimeout(throttleTimers.get(clientId));
+            throttleTimers.delete(clientId);
+          }
+          flush();
+          return;
+        }
+        if (!throttleTimers.has(clientId)) {
+          throttleTimers.set(clientId, setTimeout(flush, 40));
+        }
+      }
+
+      function formatSrKhz(sr) {
+        const val = sr || 48000;
+        const khz = val / 1000;
+        return Number.isInteger(khz) ? `${khz}kHz` : `${khz.toFixed(1)}kHz`;
+      }
+      function fmtDb(v) {
+        const n = Number(v || 0);
+        return `${n >= 0 ? "+" : ""}${n.toFixed(1)} dB`;
+      }
+
+      function setWsStatus(connected) {
+        el("wsDot").className = "dot " + (connected ? "ok" : "err");
+        el("wsText").textContent = connected ? "Server sẵn sàng" : "Mất kết nối — đang thử lại...";
+      }
+
+      function updateQrUi(ip, clientUrl, qrSvg) {
+        el("qrContainer").innerHTML = qrSvg;
+        el("clientUrlText").textContent = clientUrl;
+        el("clientUrlText").dataset.url = clientUrl;
+        const sel = el("ipSelect");
+        if (sel.value !== ip && [...sel.options].some((o) => o.value === ip)) sel.value = ip;
+      }
+
+      function populateIpSelect(candidates, selectedIp) {
+        const sel = el("ipSelect");
+        sel.innerHTML = "";
+        (candidates || []).forEach((c) => {
+          const opt = document.createElement("option");
+          opt.value = c.ip;
+          opt.textContent = `${c.ip} — ${c.label}${c.is_primary ? " (Ưu tiên)" : ""}`;
+          if (c.ip === selectedIp) opt.selected = true;
+          sel.appendChild(opt);
+        });
+      }
+
+      function populateDevices(devices, selectedIdx) {
+        const sel = el("deviceSelect");
+        sel.innerHTML = "";
+        if (!devices || !devices.length) {
+          sel.innerHTML = '<option value="">Không tìm thấy thiết bị WASAPI Loopback</option>';
+          return;
+        }
+        devices.forEach((d) => {
+          const opt = document.createElement("option");
+          opt.value = String(d.index);
+          const vTag = d.is_virtual ? "[Ảo] " : "";
+          opt.textContent = `${d.is_default ? "★ " : ""}${vTag}${d.name} (${formatSrKhz(d.default_sample_rate)}, ${d.max_input_channels}ch)`;
+          if (d.index === selectedIdx) opt.selected = true;
+          sel.appendChild(opt);
+        });
+      }
+
+      function populateMicSelect(inputs, defaultIdx) {
+        const sel = el("micSelect");
+        const prev = sel.value;
+        sel.innerHTML = "";
+        if (!inputs || !inputs.length) {
+          sel.innerHTML = '<option value="">Không tìm thấy micro laptop</option>';
+          return;
+        }
+        inputs.forEach((d) => {
+          const opt = document.createElement("option");
+          opt.value = String(d.index);
+          const vTag = d.is_virtual ? "[Ảo] " : "";
+          opt.textContent = `${d.is_default ? "★ " : ""}${vTag}${d.name}`;
+          if ((prev && String(d.index) === prev) || (!prev && d.index === defaultIdx)) opt.selected = true;
+          sel.appendChild(opt);
+        });
+      }
+
+      function populateOutputSelect(outputs, selectedIdx, defaultIdx) {
+        const sel = el("localOutputSelect");
+        sel.innerHTML = "";
+        if (!outputs || !outputs.length) {
+          sel.innerHTML = '<option value="">Không tìm thấy loa đầu ra Windows</option>';
+          return;
+        }
+        const chosen = selectedIdx !== null && selectedIdx !== undefined ? selectedIdx : defaultIdx;
+        outputs.forEach((d) => {
+          const opt = document.createElement("option");
+          opt.value = String(d.index);
+          const vTag = d.is_virtual ? "[Ảo] " : "";
+          opt.textContent = `${d.is_default ? "★ " : ""}${vTag}${d.name} (${formatSrKhz(d.default_sample_rate)})`;
+          if (d.index === chosen) opt.selected = true;
+          sel.appendChild(opt);
+        });
+      }
+
+      function updateBufferUi(bufMs) {
+        if (typeof bufMs === "number" && Number.isFinite(bufMs)) baseBufferMs = bufMs;
+        document.querySelectorAll(".js-buf-btn").forEach((btn) => {
+          btn.classList.toggle("active", Number(btn.dataset.buf) === baseBufferMs);
+        });
+      }
+
+      function modeDisplayLabel(mode) {
+        if (mode === "stereo_adpcm") return "ADPCM 4-bit";
+        if (mode === "mono_pcm") return "Mono PCM";
+        return "Stereo PCM";
+      }
+
+      function updateBandwidthUi() {
+        const per = Math.round(audioState.bitrate_kbps || 0);
+        const activeCount = clientsData.filter((c) => c.playing).length;
+        const total = per * activeCount;
+        const totalStr = total >= 1000 ? `${(total / 1000).toFixed(2)} Mbps` : `${total} kbps`;
+        el("bwPerClient").textContent = `${per} kbps`;
+        el("bwTotal").textContent = `${totalStr} (${activeCount} loa)`;
+        el("modeBadge").textContent = `${formatSrKhz(audioState.sample_rate)} ${modeDisplayLabel(audioState.audio_mode)} · ${per} kbps`;
+      }
+
+      function updateLocalOutputUi(a) {
+        const badge = el("localSourceBadge");
+        if (a.is_virtual_capture) {
+          badge.className = "badge-safe";
+          badge.textContent = "✓ Nguồn thu ảo (an toàn)";
+        } else {
+          badge.className = "badge-warn";
+          badge.textContent = "Nguồn thu loa thật (nên dùng VB-Cable)";
+        }
+
+        const lo = a.local_output || {};
+        const toggle = el("localOutputToggle");
+        if (document.activeElement !== toggle) toggle.checked = Boolean(lo.enabled);
+
+        if (activeDragKey !== "local:delay") {
+          el("loDelaySlider").value = String(lo.delay_ms || 0);
+          el("loDelayVal").textContent = `${lo.delay_ms || 0} ms`;
+        }
+        if (activeDragKey !== "local:vol") {
+          const vp = Math.round((lo.volume ?? 0.8) * 100);
+          const vs = el("loVolSlider");
+          const vv = el("loVolVal");
+          vs.value = String(vp);
+          vs.classList.toggle("boost-range", vp > 100);
+          vv.textContent = `${vp}%`;
+          vv.classList.toggle("boost", vp > 100);
+        }
+        localMutedState = Boolean(lo.muted);
+        const loMuteBtn = el("loMuteBtn");
+        loMuteBtn.classList.toggle("muted", localMutedState);
+        loMuteBtn.textContent = localMutedState ? "🔇 Đã tắt" : "🔊 Bật";
+
+        const activeEl = el("localOutputActiveInfo");
+        if (lo.enabled && lo.active) {
+          activeEl.textContent = `✓ Đang phát trễ +${baseBufferMs + (lo.delay_ms || 0)}ms (${baseBufferMs}ms đệm + ${lo.delay_ms || 0}ms bù) qua ${lo.device_name || "loa Windows"}`;
+          activeEl.style.display = "block";
+        } else {
+          activeEl.style.display = "none";
+        }
+
+        const errEl = el("localOutputError");
+        if (lo.error) {
+          errEl.textContent = lo.error;
+          errEl.style.display = "block";
+        } else {
+          errEl.style.display = "none";
+        }
+      }
+
+      function updateAutoLevelUi(al) {
+        if (!al) return;
+        autoLevelState = al;
+        const btn = el("autoLevelBtn");
+        btn.classList.toggle("active", Boolean(al.running));
+        btn.textContent = al.running ? "Hủy đo" : "Cân âm lượng tự động";
+
+        const pct = al.phase === "done"
+          ? 100
+          : (al.running && al.total > 0 ? Math.min(95, (al.step / al.total) * 100) : 0);
+        el("alProgFill").style.width = `${pct.toFixed(0)}%`;
+
+        const txt = el("alStatusText");
+        const errBox = el("alErrorAlert");
+        if (al.error) {
+          errBox.textContent = "⚠️ " + al.error;
+          errBox.classList.add("show");
+          txt.style.color = "#fca5a5";
+          txt.textContent = "Đo cân âm lượng đã dừng do cảnh báo ở trên.";
+        } else {
+          errBox.classList.remove("show");
+          if (al.running || al.phase === "done" || al.phase === "cancelled") {
+            txt.style.color = al.phase === "done" ? "#86efac" : "#f9a8d4";
+            txt.textContent = al.message || "";
+          } else {
+            txt.style.color = "";
+            txt.textContent = "Đặt laptop ở vị trí nghe chính, giữ phòng yên tĩnh rồi bấm bắt đầu.";
+          }
+        }
+        el("alLiveDb").textContent = al.running ? `${Number(al.live_db ?? -60).toFixed(1)} dB` : (al.ambient_db !== null && al.ambient_db !== undefined ? `Nền: ${Number(al.ambient_db).toFixed(1)} dB` : "-- dB");
+
+        const resBox = el("alResults");
+        resBox.innerHTML = "";
+        (al.results || []).forEach((r) => {
+          const chip = document.createElement("div");
+          chip.className = "al-chip" + (r.audible ? "" : " warn");
+          chip.textContent = r.audible
+            ? `${r.name}: ${r.measured_db} dB → ${r.volume_pct}%`
+            : `${r.name}: quá nhỏ (${r.measured_db} dB)`;
+          resBox.appendChild(chip);
+        });
+      }
+
+      function updateAudioUi(a) {
+        if (!a) return;
+        audioState = a;
+
+        const mode = a.audio_mode || (a.stereo ? "stereo_pcm" : "mono_pcm");
+        document.querySelectorAll(".js-mode-btn").forEach((b) => {
+          b.classList.toggle("active", b.dataset.mode === mode);
+        });
+
+        const clickBtn = el("clickTestBtn");
+        clickBtn.classList.toggle("active", Boolean(a.click_test));
+        el("clickTestLabel").textContent = a.click_test ? "TẮT CLICK TEST" : "Bật Click Test (1Hz)";
+
+        if (a.click_test && a.beat_seq > lastBeatSeq) {
+          lastBeatSeq = a.beat_seq;
+          const dot = el("beatDot");
+          dot.classList.add("pulse");
+          setTimeout(() => dot.classList.remove("pulse"), 140);
+        } else if (!a.click_test) {
+          lastBeatSeq = a.beat_seq || 0;
+        }
+
+        el("streamFormatSub").textContent = `${formatSrKhz(a.sample_rate)} · ${modeDisplayLabel(mode)}`;
+
+        const pctL = Math.max(0, Math.min(100, (a.vu_left || 0) * 100));
+        const pctR = Math.max(0, Math.min(100, (a.vu_right || 0) * 100));
+        peakL = Math.max(pctL, peakL * 0.94);
+        peakR = Math.max(pctR, peakR * 0.94);
+        el("vuFillL").style.width = `${pctL.toFixed(1)}%`;
+        el("vuFillR").style.width = `${pctR.toFixed(1)}%`;
+        el("vuPeakL").style.left = `${Math.min(99, peakL).toFixed(1)}%`;
+        el("vuPeakR").style.left = `${Math.min(99, peakR).toFixed(1)}%`;
+        el("vuDb").textContent = `${(a.vu_db ?? -60).toFixed(1)} dB`;
+
+        const statusEl = el("vuStatus");
+        const errAlert = el("audioErrorAlert");
+        if (a.error_message && !a.click_test && !a.pink_noise) {
+          errAlert.classList.add("show");
+          el("audioErrorText").textContent = a.error_message;
+          statusEl.className = "vu-status err";
+          statusEl.textContent = "Lỗi thiết bị thu âm thanh";
+        } else {
+          errAlert.classList.remove("show");
+          if (a.pink_noise) {
+            statusEl.className = "vu-status pink";
+            statusEl.textContent = "Đang phát Pink Noise (Auto Leveling)";
+          } else if (a.click_test) {
+            statusEl.className = "vu-status click";
+            statusEl.textContent = "Đang phát Click Test (1 nhịp/giây)";
+          } else if (a.dtx_paused) {
+            statusEl.className = "vu-status";
+            statusEl.textContent = "Im lặng — Tiết kiệm Wi-Fi (DTX tạm nghỉ truyền)";
+          } else if (a.is_silent) {
+            statusEl.className = "vu-status";
+            statusEl.textContent = "Im lặng — hãy bật nhạc trên Windows";
+          } else {
+            statusEl.className = "vu-status active";
+            statusEl.textContent = "Đang thu âm thanh hệ thống";
+          }
+        }
+
+        const devSel = el("deviceSelect");
+        if (document.activeElement !== devSel && a.device_index !== null && a.device_index !== undefined) {
+          if (devSel.value !== String(a.device_index)) devSel.value = String(a.device_index);
+        }
+
+        updateLocalOutputUi(a);
+        updateBandwidthUi();
+      }
+
+      function statusTagInfo(c) {
+        if (c.muted) return { cls: "muted", text: "Đã tắt tiếng" };
+        if (!c.playing) return { cls: "waiting", text: "Chờ bật loa" };
+        if (c.status === "adjusting") return { cls: "adjusting", text: "Đang chỉnh nhịp" };
+        return { cls: "synced", text: "Đồng bộ tốt" };
+      }
+
+      function createSpeakerCard(c) {
+        const card = document.createElement("div");
+        card.className = "speaker-card";
+        card.dataset.clientId = c.client_id;
+
+        card.innerHTML = `
+          <div class="spk-top">
+            <div class="spk-identity">
+              <span class="spk-name"></span>
+              <button class="icon-btn js-rename-btn" type="button" title="Đổi tên loa">✎</button>
+              <button class="step-btn js-identify-btn" type="button" title="Phát tiếng chuông ngắn để tìm loa này">🔔 Thử</button>
+              <span class="spk-ip"></span>
+              <span class="tag js-status-tag"></span>
+              <span class="tag warn js-fb-tag" style="display:none">⚠ Trùng máy thu</span>
+            </div>
+            <div class="spk-metrics">
+              <div class="metric">Ping: <span class="js-ping">0 ms</span></div>
+              <div class="metric">Buffer: <span class="js-buffer">0 ms</span></div>
+              <div class="metric">Lệch: <span class="js-drift">±0 ms</span></div>
+              <div class="metric warn js-loss-metric" style="display:none">Mất gói: <span class="js-loss">0</span></div>
+              <div class="metric warn js-underrun-metric" style="display:none">Giật: <span class="js-underrun">0</span></div>
+            </div>
+          </div>
+          <div class="spk-controls">
+            <div class="ctrl-group">
+              <div class="ctrl-head">
+                <span>Độ trễ bù trừ (Delay Offset)</span>
+                <span class="ctrl-val js-delay-val">0 ms</span>
+              </div>
+              <div class="slider-row">
+                <button class="step-btn js-delay-minus" type="button">-5</button>
+                <input class="js-delay-slider" type="range" min="0" max="600" step="5" value="0" aria-label="Delay Offset" />
+                <button class="step-btn js-delay-plus" type="button">+5</button>
+                <button class="step-btn js-delay-zero" type="button">0ms</button>
+              </div>
+            </div>
+            <div class="ctrl-group">
+              <div class="ctrl-head">
+                <span>Âm lượng (0–200% · Soft Limiter)</span>
+                <span class="ctrl-val js-vol-val">100%</span>
+              </div>
+              <div class="slider-row">
+                <button class="mute-btn js-mute-btn" type="button">🔊 Bật</button>
+                <input class="js-vol-slider" type="range" min="0" max="200" step="1" value="100" aria-label="Âm lượng" />
+                <button class="step-btn js-vol-100" type="button" title="Đặt về 100%">100%</button>
+              </div>
+            </div>
+          </div>
+          <div class="eq-strip">
+            <div class="eq-cell">
+              <div class="eq-cell-head"><span>Bass 120Hz</span><strong class="js-eq-bass-val">0.0 dB</strong></div>
+              <input class="js-eq-bass" type="range" min="-12" max="12" step="0.5" value="0" />
+            </div>
+            <div class="eq-cell">
+              <div class="eq-cell-head"><span>Mid 1kHz</span><strong class="js-eq-mid-val">0.0 dB</strong></div>
+              <input class="js-eq-mid" type="range" min="-12" max="12" step="0.5" value="0" />
+            </div>
+            <div class="eq-cell">
+              <div class="eq-cell-head"><span>Treble 6.5k</span><strong class="js-eq-treble-val">0.0 dB</strong></div>
+              <input class="js-eq-treble" type="range" min="-12" max="12" step="0.5" value="0" />
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:5px; justify-content:flex-end;">
+              <button class="step-btn js-eq-preset" data-b="0" data-m="0" data-t="0" type="button">Phẳng</button>
+              <button class="step-btn js-eq-preset" data-b="5" data-m="-1" data-t="1" type="button">Bass+</button>
+              <button class="step-btn js-eq-preset" data-b="-2" data-m="4" data-t="2" type="button">Giọng hát</button>
+              <button class="step-btn js-eq-preset" data-b="1" data-m="0" data-t="5" type="button">Sáng rõ</button>
+            </div>
+          </div>
+        `;
+
+        const cid = c.client_id;
+        const delaySlider = card.querySelector(".js-delay-slider");
+        const delayVal = card.querySelector(".js-delay-val");
+        const volSlider = card.querySelector(".js-vol-slider");
+        const volVal = card.querySelector(".js-vol-val");
+        const muteBtn = card.querySelector(".js-mute-btn");
+
+        const setDelayLocal = (val, immediate) => {
+          const clamped = Math.max(0, Math.min(600, Math.round(val / 5) * 5));
+          delaySlider.value = String(clamped);
+          delayVal.textContent = `${clamped} ms`;
+          const target = clientsData.find((x) => x.client_id === cid);
+          if (target) target.delay_ms = clamped;
+          sendClientUpdateThrottled(cid, "delay_ms", clamped, immediate);
+        };
+
+        delaySlider.addEventListener("pointerdown", () => { activeDragKey = `${cid}:delay`; });
+        delaySlider.addEventListener("input", () => setDelayLocal(Number(delaySlider.value), false));
+        delaySlider.addEventListener("change", () => { activeDragKey = null; setDelayLocal(Number(delaySlider.value), true); });
+        card.querySelector(".js-delay-minus").addEventListener("click", () => setDelayLocal(Number(delaySlider.value) - 5, true));
+        card.querySelector(".js-delay-plus").addEventListener("click", () => setDelayLocal(Number(delaySlider.value) + 5, true));
+        card.querySelector(".js-delay-zero").addEventListener("click", () => setDelayLocal(0, true));
+
+        const setVolLocal = (pct, immediate) => {
+          const clamped = Math.max(0, Math.min(200, Math.round(pct)));
+          volSlider.value = String(clamped);
+          volSlider.classList.toggle("boost-range", clamped > 100);
+          volVal.textContent = `${clamped}%`;
+          volVal.classList.toggle("boost", clamped > 100);
+          const target = clientsData.find((x) => x.client_id === cid);
+          if (target) target.volume = clamped / 100;
+          sendClientUpdateThrottled(cid, "volume", clamped / 100, immediate);
+        };
+        volSlider.addEventListener("pointerdown", () => { activeDragKey = `${cid}:vol`; });
+        volSlider.addEventListener("input", () => setVolLocal(Number(volSlider.value), false));
+        volSlider.addEventListener("change", () => { activeDragKey = null; setVolLocal(Number(volSlider.value), true); });
+        card.querySelector(".js-vol-100").addEventListener("click", () => setVolLocal(100, true));
+
+        const bindEq = (sliderSel, valSel, field) => {
+          const inp = card.querySelector(sliderSel);
+          const lbl = card.querySelector(valSel);
+          inp.addEventListener("pointerdown", () => { activeDragKey = `${cid}:${field}`; });
+          inp.addEventListener("input", () => {
+            const v = Number(inp.value);
+            lbl.textContent = fmtDb(v);
+            const target = clientsData.find((x) => x.client_id === cid);
+            if (target) target[field] = v;
+            sendClientUpdateThrottled(cid, field, v, false);
+          });
+          inp.addEventListener("change", () => {
+            activeDragKey = null;
+            sendClientUpdateThrottled(cid, field, Number(inp.value), true);
+          });
+        };
+        bindEq(".js-eq-bass", ".js-eq-bass-val", "eq_bass");
+        bindEq(".js-eq-mid", ".js-eq-mid-val", "eq_mid");
+        bindEq(".js-eq-treble", ".js-eq-treble-val", "eq_treble");
+
+        card.querySelectorAll(".js-eq-preset").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const b = Number(btn.dataset.b);
+            const m = Number(btn.dataset.m);
+            const t = Number(btn.dataset.t);
+            const target = clientsData.find((x) => x.client_id === cid);
+            if (target) { target.eq_bass = b; target.eq_mid = m; target.eq_treble = t; }
+            sendWS({ type: "update_client", client_id: cid, eq_bass: b, eq_mid: m, eq_treble: t });
+            if (target) updateSpeakerCard(card, target);
+          });
+        });
+
+        card.querySelector(".js-identify-btn").addEventListener("click", () => {
+          const target = clientsData.find((x) => x.client_id === cid);
+          sendWS({ type: "identify_client", client_id: cid });
+          showToast(`Đang phát chuông định vị trên "${target ? target.name : cid}"`);
+        });
+
+        card.querySelector(".js-rename-btn").addEventListener("click", () => {
+          const target = clientsData.find((x) => x.client_id === cid);
+          const currentName = target ? target.name : cid;
+          const nextName = prompt("Đổi tên loa (tự lưu xuống điện thoại):", currentName);
+          if (nextName === null) return;
+          const clean = nextName.trim().slice(0, 40);
+          if (!clean || clean === currentName) return;
+          if (target) target.name = clean;
+          card.querySelector(".spk-name").textContent = clean;
+          sendClientUpdateThrottled(cid, "name", clean, true);
+          showToast(`Đã đổi tên thành "${clean}"`);
+        });
+
+        muteBtn.addEventListener("click", () => {
+          const target = clientsData.find((x) => x.client_id === cid);
+          const nextMuted = !(target ? target.muted : false);
+          if (target) target.muted = nextMuted;
+          updateSpeakerCard(card, target || c);
+          sendClientUpdateThrottled(cid, "muted", nextMuted, true);
+        });
+
+        return card;
+      }
+
+      function updateSpeakerCard(card, c) {
+        card.classList.toggle("feedback", Boolean(c.is_local_feedback));
+        card.classList.toggle("muted", Boolean(c.muted));
+        card.querySelector(".spk-name").textContent = c.name || c.client_id;
+        card.querySelector(".spk-ip").textContent = c.ip || "";
+
+        const st = statusTagInfo(c);
+        const stTag = card.querySelector(".js-status-tag");
+        stTag.className = `tag js-status-tag ${st.cls}`;
+        stTag.textContent = st.text;
+        card.querySelector(".js-fb-tag").style.display = c.is_local_feedback ? "inline-flex" : "none";
+
+        card.querySelector(".js-ping").textContent = `${Math.round(c.rtt_ms || 0)} ms`;
+        card.querySelector(".js-buffer").textContent = `${Math.round(c.buffer_ms || 0)} ms`;
+        const drift = Number(c.drift_ms || 0);
+        card.querySelector(".js-drift").textContent = `${drift >= 0 ? "+" : ""}${drift.toFixed(0)} ms`;
+
+        const loss = Number(c.packets_lost || 0);
+        const lossWrap = card.querySelector(".js-loss-metric");
+        lossWrap.style.display = loss > 0 ? "block" : "none";
+        if (loss > 0) card.querySelector(".js-loss").textContent = String(loss);
+
+        const und = Number(c.underruns || 0);
+        const undWrap = card.querySelector(".js-underrun-metric");
+        undWrap.style.display = und > 0 ? "block" : "none";
+        if (und > 0) card.querySelector(".js-underrun").textContent = String(und);
+
+        if (activeDragKey !== `${c.client_id}:delay`) {
+          card.querySelector(".js-delay-slider").value = String(c.delay_ms || 0);
+          card.querySelector(".js-delay-val").textContent = `${c.delay_ms || 0} ms`;
+        }
+        if (activeDragKey !== `${c.client_id}:vol`) {
+          const pct = Math.round((c.volume ?? 1) * 100);
+          const vs = card.querySelector(".js-vol-slider");
+          const vv = card.querySelector(".js-vol-val");
+          vs.value = String(pct);
+          vs.classList.toggle("boost-range", pct > 100);
+          vv.textContent = `${pct}%`;
+          vv.classList.toggle("boost", pct > 100);
+        }
+
+        if (activeDragKey !== `${c.client_id}:eq_bass`) {
+          card.querySelector(".js-eq-bass").value = String(c.eq_bass || 0);
+          card.querySelector(".js-eq-bass-val").textContent = fmtDb(c.eq_bass);
+        }
+        if (activeDragKey !== `${c.client_id}:eq_mid`) {
+          card.querySelector(".js-eq-mid").value = String(c.eq_mid || 0);
+          card.querySelector(".js-eq-mid-val").textContent = fmtDb(c.eq_mid);
+        }
+        if (activeDragKey !== `${c.client_id}:eq_treble`) {
+          card.querySelector(".js-eq-treble").value = String(c.eq_treble || 0);
+          card.querySelector(".js-eq-treble-val").textContent = fmtDb(c.eq_treble);
+        }
+
+        const muteBtn = card.querySelector(".js-mute-btn");
+        muteBtn.classList.toggle("muted", Boolean(c.muted));
+        muteBtn.textContent = c.muted ? "🔇 Đã tắt" : "🔊 Bật";
+      }
+
+      function renderClients(list) {
+        clientsData = Array.isArray(list) ? list : [];
+        el("speakerCount").textContent = String(clientsData.length);
+        el("countBadge").textContent = `${clientsData.length} loa đang kết nối`;
+        el("feedbackAlert").classList.toggle("show", clientsData.some((c) => c.is_local_feedback));
+
+        allMutedState = clientsData.length > 0 && clientsData.every((c) => c.muted);
+        el("muteAllBtn").textContent = allMutedState ? "Bật tiếng tất cả" : "Tắt tiếng tất cả";
+
+        const container = el("speakersList");
+        if (clientsData.length === 0) {
+          container.innerHTML = `<div class="empty-state">Chưa có điện thoại/loa nào kết nối.<br />Hãy quét mã QR ở trên bằng điện thoại rồi bấm <strong>"KẾT NỐI &amp; BẬT LOA"</strong>.</div>`;
+          updateBandwidthUi();
+          return;
+        }
+        const empty = container.querySelector(".empty-state");
+        if (empty) empty.remove();
+
+        const aliveIds = new Set(clientsData.map((c) => c.client_id));
+        container.querySelectorAll(".speaker-card").forEach((node) => {
+          if (!aliveIds.has(node.dataset.clientId)) node.remove();
+        });
+
+        clientsData.forEach((c) => {
+          let card = container.querySelector(`.speaker-card[data-client-id="${CSS.escape(c.client_id)}"]`);
+          if (!card) {
+            card = createSpeakerCard(c);
+            container.appendChild(card);
+          }
+          updateSpeakerCard(card, c);
+        });
+        updateBandwidthUi();
+      }
+
+      function sendLocalOutput(immediate = false) {
+        const payload = {
+          type: "set_local_output",
+          enabled: el("localOutputToggle").checked,
+          device_index: el("localOutputSelect").value !== "" ? Number(el("localOutputSelect").value) : null,
+          delay_ms: Number(el("loDelaySlider").value),
+          volume: Number(el("loVolSlider").value) / 100,
+          muted: localMutedState,
+        };
+        if (immediate) {
+          clearTimeout(localOutThrottle);
+          localOutThrottle = null;
+          sendWS(payload);
+          return;
+        }
+        if (!localOutThrottle) {
+          localOutThrottle = setTimeout(() => {
+            localOutThrottle = null;
+            sendWS({
+              type: "set_local_output",
+              enabled: el("localOutputToggle").checked,
+              device_index: el("localOutputSelect").value !== "" ? Number(el("localOutputSelect").value) : null,
+              delay_ms: Number(el("loDelaySlider").value),
+              volume: Number(el("loVolSlider").value) / 100,
+              muted: localMutedState,
+            });
+          }, 50);
+        }
+      }
+
+      function connectAdminWS() {
+        const proto = location.protocol === "https:" ? "wss:" : "ws:";
+        ws = new WebSocket(`${proto}//${location.host}/ws/admin`);
+
+        ws.addEventListener("open", () => {
+          setWsStatus(true);
+          if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
+        });
+
+        ws.addEventListener("message", (event) => {
+          let msg;
+          try { msg = JSON.parse(event.data); } catch { return; }
+
+          if (msg.type === "snapshot") {
+            populateIpSelect(msg.candidate_ips, msg.selected_ip || msg.primary_ip);
+            updateQrUi(msg.selected_ip || msg.primary_ip, msg.client_url, msg.qr_svg);
+            populateDevices(msg.devices, msg.audio?.device_index ?? msg.default_device_index);
+            populateMicSelect(msg.input_devices, msg.default_input_index);
+            populateOutputSelect(msg.output_devices, msg.audio?.local_output?.device_index, msg.default_output_index);
+            updateBufferUi(msg.base_buffer_ms ?? 100);
+            updateAudioUi(msg.audio);
+            updateAutoLevelUi(msg.auto_level);
+            renderClients(msg.clients);
+          } else if (msg.type === "vu") {
+            updateAudioUi(msg.audio);
+          } else if (msg.type === "clients") {
+            renderClients(msg.clients);
+          } else if (msg.type === "devices") {
+            populateDevices(msg.devices, msg.audio?.device_index ?? msg.default_device_index);
+            if (msg.input_devices) populateMicSelect(msg.input_devices, msg.default_input_index);
+            if (msg.output_devices) populateOutputSelect(msg.output_devices, msg.audio?.local_output?.device_index, msg.default_output_index);
+            updateAudioUi(msg.audio);
+          } else if (msg.type === "auto_level") {
+            updateAutoLevelUi(msg.auto_level);
+          } else if (msg.type === "qr") {
+            updateQrUi(msg.ip, msg.client_url, msg.qr_svg);
+          } else if (msg.type === "network") {
+            populateIpSelect(msg.candidate_ips, msg.selected_ip || msg.primary_ip);
+            updateQrUi(msg.selected_ip || msg.primary_ip, msg.client_url, msg.qr_svg);
+            showToast("Đã cập nhật danh sách IP mạng LAN");
+          } else if (msg.type === "config") {
+            updateBufferUi(msg.base_buffer_ms);
+          }
+        });
+
+        ws.addEventListener("close", () => {
+          setWsStatus(false);
+          if (!reconnectTimer) reconnectTimer = setTimeout(connectAdminWS, 2000);
+        });
+        ws.addEventListener("error", () => ws.close());
+      }
+
+      // --- UI Event bindings ---
+      el("ipSelect").addEventListener("change", () => {
+        if (el("ipSelect").value) sendWS({ type: "select_ip", ip: el("ipSelect").value });
+      });
+      el("refreshIpsBtn").addEventListener("click", () => sendWS({ type: "refresh_ips" }));
+
+      const copyClientUrl = async () => {
+        const url = el("clientUrlText").dataset.url || el("clientUrlText").textContent;
+        try {
+          if (navigator.clipboard && window.isSecureContext) {
+            await navigator.clipboard.writeText(url);
+          } else {
+            const ta = document.createElement("textarea");
+            ta.value = url;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand("copy");
+            ta.remove();
+          }
+          showToast("Đã sao chép: " + url);
+        } catch {
+          showToast("Hãy chọn và copy link thủ công.");
+        }
+      };
+      el("copyUrlBtn").addEventListener("click", copyClientUrl);
+      el("clientUrlText").addEventListener("click", copyClientUrl);
+
+      el("deviceSelect").addEventListener("change", () => {
+        if (el("deviceSelect").value !== "") sendWS({ type: "set_device", device_index: Number(el("deviceSelect").value) });
+      });
+      el("refreshDevicesBtn").addEventListener("click", () => {
+        sendWS({ type: "refresh_devices" });
+        showToast("Đang quét lại thiết bị âm thanh Windows...");
+      });
+
+      document.querySelectorAll(".js-mode-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const mode = btn.dataset.mode;
+          sendWS({ type: "set_mode", mode });
+          showToast(`Chế độ mạng: ${modeDisplayLabel(mode)}`);
+        });
+      });
+
+      document.querySelectorAll(".js-buf-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const bufMs = Number(btn.dataset.buf);
+          updateBufferUi(bufMs);
+          sendWS({ type: "set_buffer", buffer_ms: bufMs });
+          showToast(`Đã đặt bộ đệm chống giật: ${bufMs}ms`);
+        });
+      });
+
+      el("clickTestBtn").addEventListener("click", () => {
+        sendWS({ type: "set_click_test", enabled: !audioState.click_test });
+      });
+
+      el("micSelect").addEventListener("change", () => {
+        if (el("micSelect").value !== "") {
+          sendWS({ type: "set_mic", device_index: Number(el("micSelect").value) });
+        }
+      });
+
+      el("autoLevelBtn").addEventListener("click", () => {
+        if (autoLevelState.running) {
+          sendWS({ type: "cancel_auto_level" });
+        } else {
+          const micIdx = el("micSelect").value !== "" ? Number(el("micSelect").value) : null;
+          sendWS({ type: "start_auto_level", mic_device_index: micIdx });
+        }
+      });
+
+      el("localOutputToggle").addEventListener("change", () => sendLocalOutput(true));
+      el("localOutputSelect").addEventListener("change", () => {
+        if (el("localOutputToggle").checked) sendLocalOutput(true);
+      });
+      el("loDelaySlider").addEventListener("pointerdown", () => { activeDragKey = "local:delay"; });
+      el("loDelaySlider").addEventListener("input", () => {
+        el("loDelayVal").textContent = `${el("loDelaySlider").value} ms`;
+        if (el("localOutputToggle").checked) sendLocalOutput(false);
+      });
+      el("loDelaySlider").addEventListener("change", () => {
+        activeDragKey = null;
+        if (el("localOutputToggle").checked) sendLocalOutput(true);
+      });
+      el("loDelayMinus").addEventListener("click", () => {
+        const v = Math.max(0, Number(el("loDelaySlider").value) - 5);
+        el("loDelaySlider").value = String(v);
+        el("loDelayVal").textContent = `${v} ms`;
+        if (el("localOutputToggle").checked) sendLocalOutput(true);
+      });
+      el("loDelayPlus").addEventListener("click", () => {
+        const v = Math.min(600, Number(el("loDelaySlider").value) + 5);
+        el("loDelaySlider").value = String(v);
+        el("loDelayVal").textContent = `${v} ms`;
+        if (el("localOutputToggle").checked) sendLocalOutput(true);
+      });
+      el("loVolSlider").addEventListener("pointerdown", () => { activeDragKey = "local:vol"; });
+      el("loVolSlider").addEventListener("input", () => {
+        const vp = Number(el("loVolSlider").value);
+        el("loVolVal").textContent = `${vp}%`;
+        el("loVolVal").classList.toggle("boost", vp > 100);
+        el("loVolSlider").classList.toggle("boost-range", vp > 100);
+        sendLocalOutput(false);
+      });
+      el("loVolSlider").addEventListener("change", () => {
+        activeDragKey = null;
+        sendLocalOutput(true);
+      });
+      el("loVol100Btn").addEventListener("click", () => {
+        el("loVolSlider").value = "100";
+        el("loVolVal").textContent = "100%";
+        el("loVolVal").classList.remove("boost");
+        el("loVolSlider").classList.remove("boost-range");
+        sendLocalOutput(true);
+      });
+      el("loMuteBtn").addEventListener("click", () => {
+        localMutedState = !localMutedState;
+        const b = el("loMuteBtn");
+        b.classList.toggle("muted", localMutedState);
+        b.textContent = localMutedState ? "🔇 Đã tắt" : "🔊 Bật";
+        sendLocalOutput(true);
+      });
+
+      el("scaleVolDownBtn").addEventListener("click", () => {
+        sendWS({ type: "scale_all_volumes", factor: 0.9 });
+        showToast("Đã giảm đều 10% âm lượng tất cả loa");
+      });
+      el("scaleVolUpBtn").addEventListener("click", () => {
+        sendWS({ type: "scale_all_volumes", factor: 1.1 });
+        showToast("Đã tăng đều 10% âm lượng tất cả loa");
+      });
+      el("resetDelaysBtn").addEventListener("click", () => {
+        sendWS({ type: "reset_all_delays" });
+        showToast("Đã đưa toàn bộ Delay về 0ms");
+      });
+      el("muteAllBtn").addEventListener("click", () => {
+        sendWS({ type: "mute_all", muted: !allMutedState });
+      });
+
+      connectAdminWS();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,1651 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="LAN Loa" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#0b1120" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="icon" type="image/svg+xml" href="/static/icon.svg" />
+  <title>Loa Không Dây — LAN Audio Sync</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #111827;
+      --card-2: #1a2438;
+      --border: #273652;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --red: #ef4444;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: radial-gradient(circle at top, #152344 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: max(16px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
+      display: flex;
+      justify-content: center;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 460px;
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+    }
+
+    .header {
+      text-align: center;
+      padding: 4px 0 0;
+    }
+    .header h1 { font-size: 1.24rem; font-weight: 800; letter-spacing: -0.01em; }
+    .header p { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+
+    .banner {
+      display: none;
+      padding: 11px 14px;
+      border-radius: 12px;
+      font-size: 0.84rem;
+      line-height: 1.4;
+      border: 1px solid rgba(245, 158, 11, 0.6);
+      background: rgba(245, 158, 11, 0.14);
+      color: #fde68a;
+    }
+    .banner.show { display: block; }
+    .banner.click-banner {
+      text-align: center;
+      font-weight: 700;
+      border-color: #fbbf24;
+      background: rgba(245, 158, 11, 0.22);
+      color: #fef08a;
+    }
+    .banner.pink-banner {
+      text-align: center;
+      font-weight: 700;
+      border-color: #f472b6;
+      background: rgba(236, 72, 153, 0.2);
+      color: #fbcfe8;
+    }
+
+    /* Main power button */
+    .hero-btn {
+      width: 100%;
+      min-height: 74px;
+      border-radius: 18px;
+      border: none;
+      background: linear-gradient(135deg, #0ea5e9, #38bdf8 55%, #22d3ee);
+      color: #051324;
+      font-size: 1.1rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      box-shadow: 0 10px 28px rgba(56, 189, 248, 0.3);
+      transition: transform 0.08s, background 0.2s, box-shadow 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 14px 18px;
+    }
+    .hero-btn:active { transform: scale(0.97); }
+    .hero-btn.active {
+      background: linear-gradient(135deg, #16a34a, #22c55e);
+      color: #041b0c;
+      box-shadow: 0 10px 28px rgba(34, 197, 94, 0.3);
+    }
+
+    /* Black screen battery-saver trigger */
+    .oled-btn {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 13px;
+      border: 1px solid var(--border);
+      background: #050811;
+      color: #cbd5e1;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .oled-btn:active { background: #0f172a; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--muted);
+      gap: 8px;
+    }
+
+    .val-badge {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.94rem;
+      font-weight: 800;
+      color: #7dd3fc;
+    }
+    .val-badge.boost { color: #fbbf24; }
+
+    input[type="text"] {
+      width: 100%;
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 10px 13px;
+      font-size: 1rem;
+      font-weight: 600;
+      outline: none;
+    }
+    input[type="text"]:focus { border-color: var(--accent); }
+
+    .status-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .stat {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 8px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .stat-k { font-size: 0.71rem; color: var(--muted); }
+    .stat-v {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .stat-v.ok { color: #86efac; }
+    .stat-v.warn { color: #fde68a; }
+    .stat-v.err { color: #fca5a5; }
+
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    input[type="range"] {
+      flex: 1;
+      -webkit-appearance: none;
+      appearance: none;
+      height: 9px;
+      border-radius: 999px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 25px;
+      height: 25px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 3px solid #061322;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.45);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 23px;
+      height: 23px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 3px solid #061322;
+    }
+    input[type="range"].boost-range::-webkit-slider-thumb {
+      background: var(--amber);
+      box-shadow: 0 0 10px rgba(245, 158, 11, 0.65);
+    }
+
+    .step-btn {
+      min-width: 50px;
+      height: 40px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      font-weight: 800;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    .step-btn.sm { min-width: 0; height: 30px; padding: 0 10px; font-size: 0.76rem; }
+    .step-btn:active { background: #263552; }
+
+    .mute-btn {
+      min-width: 88px;
+      height: 42px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    .mute-btn.muted {
+      background: rgba(239, 68, 68, 0.25);
+      border-color: rgba(239, 68, 68, 0.7);
+      color: #fecaca;
+    }
+
+    .eq-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .eq-row {
+      display: grid;
+      grid-template-columns: 76px 1fr 56px;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.8rem;
+    }
+    .eq-name { color: var(--muted); font-weight: 600; }
+    .eq-val {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text);
+      text-align: right;
+    }
+
+    .hint {
+      font-size: 0.75rem;
+      color: var(--muted);
+      line-height: 1.4;
+      text-align: center;
+    }
+
+    /* Full-screen pure black battery-saver overlay */
+    #blackoutOverlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: #000000;
+      color: #2f3540;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 8px;
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    #blackoutOverlay.show { display: flex; }
+    #blackoutInner {
+      text-align: center;
+      transition: transform 0.6s ease;
+      padding: 20px;
+    }
+    #blackoutInner .bo-title { font-size: 1rem; font-weight: 600; color: #3f4652; }
+    #blackoutInner .bo-sub { font-size: 0.78rem; color: #262b33; margin-top: 6px; }
+
+    /* Hidden keep-awake media helpers */
+    .keepalive-media {
+      position: fixed;
+      width: 2px;
+      height: 2px;
+      opacity: 0.001;
+      pointer-events: none;
+      left: -10px;
+      top: -10px;
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <div class="header">
+      <h1>LAN Audio Speaker</h1>
+      <p>Bộ thu âm thanh đồng bộ v2 · Stereo PCM / ADPCM / Mono</p>
+    </div>
+
+    <div class="banner" id="feedbackBanner">
+      ⚠️ <strong>Cảnh báo vòng lặp tiếng:</strong> Thiết bị này có vẻ chính là laptop đang thu âm thanh. Chỉ mở trang <code>/client</code> trên điện thoại để tránh hú/lặp tiếng!
+    </div>
+
+    <div class="banner click-banner" id="clickTestBanner">
+      🔔 CLICK TEST ĐANG BẬT — Kéo Delay để chập tiếng "tích" làm 1
+    </div>
+
+    <div class="banner pink-banner" id="pinkNoiseBanner">
+      🎛️ ĐANG ĐO CÂN ÂM LƯỢNG TỰ ĐỘNG (Pink Noise)...
+    </div>
+
+    <div class="banner" id="resumeBanner" style="cursor:pointer; text-align:center;" role="button">
+      ▶ Âm thanh bị tạm ngắt bởi hệ thống — <strong>Chạm vào đây để tiếp tục phát</strong>
+    </div>
+
+    <button class="hero-btn" id="powerBtn" type="button">
+      <span id="powerIcon">🔊</span>
+      <span id="powerText">KẾT NỐI &amp; BẬT LOA</span>
+    </button>
+
+    <button class="oled-btn" id="blackoutBtn" type="button">
+      <span>🌙</span>
+      <span>Chế độ màn hình đen (Tiết kiệm pin)</span>
+    </button>
+
+    <section class="card">
+      <div class="label-row">
+        <label for="nameInput">Tên loa (tự lưu trên máy này)</label>
+        <span class="val-badge" id="savedBadge" style="font-size:0.74rem; color:#86efac;"></span>
+      </div>
+      <input id="nameInput" type="text" maxlength="40" placeholder="Ví dụ: Loa Xanh, Koleer, Loa Đồng Hồ" />
+
+      <div class="status-grid">
+        <div class="stat">
+          <span class="stat-k">Trạng thái</span>
+          <span class="stat-v" id="statStatus">Chưa bật</span>
+        </div>
+        <div class="stat">
+          <span class="stat-k">Ping / Codec</span>
+          <span class="stat-v" id="statPing">-- ms</span>
+        </div>
+        <div class="stat">
+          <span class="stat-k">Buffer / Lệch</span>
+          <span class="stat-v" id="statBuffer">-- / -- ms</span>
+        </div>
+        <div class="stat">
+          <span class="stat-k">Giữ màn hình sáng</span>
+          <span class="stat-v" id="statAwake">Tắt</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="label-row">
+        <span>Bù độ trễ (Delay Offset)</span>
+        <span class="val-badge" id="delayVal">0 ms</span>
+      </div>
+      <div class="slider-row">
+        <button class="step-btn" id="delayMinus" type="button">-5</button>
+        <input id="delaySlider" type="range" min="0" max="600" step="5" value="0" aria-label="Delay Offset" />
+        <button class="step-btn" id="delayPlus" type="button">+5</button>
+      </div>
+      <div class="hint" id="bufferHint">
+        Đồng bộ 2 chiều với trang Quản trị laptop. Đệm chống giật hiện tại: 100ms, tự chỉnh nhịp nếu lệch quá ±35ms.
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="label-row">
+        <span>Âm lượng (0%–200% · Soft Limiter)</span>
+        <span class="val-badge" id="volVal">100%</span>
+      </div>
+      <div class="slider-row">
+        <button class="mute-btn" id="muteBtn" type="button">🔊 Bật</button>
+        <input id="volSlider" type="range" min="0" max="200" step="1" value="100" aria-label="Âm lượng" />
+      </div>
+      <div class="hint" id="volHint">
+        Có <strong>DynamicsCompressorNode</strong> bảo vệ chống rè vỡ tiếng khi tăng trên 100%.
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="label-row">
+        <span>Chỉnh EQ 3 dải (riêng cho loa này)</span>
+        <button class="step-btn sm" id="eqResetBtn" type="button">Reset EQ</button>
+      </div>
+      <div class="eq-grid">
+        <div class="eq-row">
+          <span class="eq-name">Bass 120Hz</span>
+          <input id="eqBass" type="range" min="-12" max="12" step="0.5" value="0" aria-label="EQ Bass" />
+          <span class="eq-val" id="eqBassVal">0.0 dB</span>
+        </div>
+        <div class="eq-row">
+          <span class="eq-name">Mid 1kHz</span>
+          <input id="eqMid" type="range" min="-12" max="12" step="0.5" value="0" aria-label="EQ Mid" />
+          <span class="eq-val" id="eqMidVal">0.0 dB</span>
+        </div>
+        <div class="eq-row">
+          <span class="eq-name">Treble 6.5k</span>
+          <input id="eqTreble" type="range" min="-12" max="12" step="0.5" value="0" aria-label="EQ Treble" />
+          <span class="eq-val" id="eqTrebleVal">0.0 dB</span>
+        </div>
+      </div>
+    </section>
+
+    <p class="hint">
+      Chạy thuần <strong>Web Audio API (AudioBufferSourceNode)</strong> qua HTTP nội bộ trên iOS Safari &amp; Android Chrome.
+    </p>
+  </main>
+
+  <!-- Battery-saver pure black overlay -->
+  <div id="blackoutOverlay" role="button" aria-label="Chạm đúp để mở lại màn hình">
+    <div id="blackoutInner">
+      <div class="bo-title">Chạm đúp để mở lại</div>
+      <div class="bo-sub" id="blackoutSub">Đang giữ loa hoạt động...</div>
+    </div>
+  </div>
+
+  <!-- Hidden fallback elements to prevent mobile sleep / background suspend -->
+  <audio id="streamAudio" class="keepalive-media" autoplay playsinline></audio>
+  <audio id="silentAudio" class="keepalive-media" loop playsinline preload="auto"></audio>
+  <video id="silentVideo" class="keepalive-media" loop muted playsinline></video>
+  <canvas id="silentCanvas" width="16" height="16" class="keepalive-media"></canvas>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = "lan_audio_sync_v1";
+      const HEADER_SIZE = 16;
+      const ADPCM_HEADER_SIZE = 8;
+      const FLAG_CLICK_TEST = 0x01;
+      const FLAG_PINK_NOISE = 0x02;
+      const FLAG_CODEC_ADPCM = 0x04;
+      const INV_32768 = 1.0 / 32768.0;
+
+      // Exact IMA-ADPCM tables matching ima_adpcm.py bit-for-bit
+      const IMA_INDEX_TABLE = new Int8Array([
+        -1, -1, -1, -1, 2, 4, 6, 8,
+        -1, -1, -1, -1, 2, 4, 6, 8
+      ]);
+      const IMA_STEP_TABLE = new Int16Array([
+        7, 8, 9, 10, 11, 12, 13, 14, 16, 17,
+        19, 21, 23, 25, 28, 31, 34, 37, 41, 45,
+        50, 55, 60, 66, 73, 80, 88, 97, 107, 118,
+        130, 143, 157, 173, 190, 209, 230, 253, 279, 307,
+        337, 371, 408, 449, 494, 544, 598, 658, 724, 796,
+        876, 963, 1060, 1166, 1282, 1411, 1552, 1707, 1878, 2066,
+        2272, 2499, 2749, 3024, 3327, 3660, 4026, 4428, 4871, 5358,
+        5894, 6484, 7132, 7845, 8630, 9493, 10442, 11487, 12635, 13899,
+        15289, 16818, 18500, 20350, 22385, 24623, 27086, 29794, 32767
+      ]);
+
+      const el = (id) => document.getElementById(id);
+      const clickTestBannerEl = el("clickTestBanner");
+      const pinkNoiseBannerEl = el("pinkNoiseBanner");
+      const resumeBannerEl = el("resumeBanner");
+      const bufferHintEl = el("bufferHint");
+      const blackoutOverlay = el("blackoutOverlay");
+      const blackoutInner = el("blackoutInner");
+      let resumeBannerTimer = null;
+
+      let baseBufferMs = 100;
+      let lastClickFlag = false;
+      let lastPinkFlag = false;
+      let lastCodecLabel = "PCM";
+
+      if (["localhost", "127.0.0.1", "::1"].includes(location.hostname)) {
+        el("feedbackBanner").classList.add("show");
+      }
+
+      // --- Persistent Config (localStorage) ---
+      function generateShortId() {
+        return Math.random().toString(36).slice(2, 6).toUpperCase();
+      }
+      function clampEq(v) {
+        const n = Number(v);
+        if (!Number.isFinite(n)) return 0;
+        return Math.max(-12, Math.min(12, Math.round(n * 2) / 2));
+      }
+      function clampVol(v) {
+        const n = Number(v);
+        if (!Number.isFinite(n)) return 1.0;
+        return Math.max(0, Math.min(2.0, n));
+      }
+
+      function loadConfig() {
+        const fallback = {
+          clientId: "spk-" + generateShortId() + "-" + Date.now().toString(36).slice(-3),
+          name: "Loa " + generateShortId(),
+          delayMs: 0,
+          volume: 1.0,
+          muted: false,
+          eqBass: 0.0,
+          eqMid: 0.0,
+          eqTreble: 0.0,
+        };
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return fallback;
+          const p = JSON.parse(raw);
+          return {
+            clientId: typeof p.clientId === "string" && p.clientId.length >= 3 ? p.clientId : fallback.clientId,
+            name: typeof p.name === "string" && p.name.trim() ? p.name.trim().slice(0, 40) : fallback.name,
+            delayMs: Math.max(0, Math.min(600, Math.round((Number(p.delayMs) || 0) / 5) * 5)),
+            volume: clampVol(p.volume),
+            muted: Boolean(p.muted),
+            eqBass: clampEq(p.eqBass),
+            eqMid: clampEq(p.eqMid),
+            eqTreble: clampEq(p.eqTreble),
+          };
+        } catch {
+          return fallback;
+        }
+      }
+
+      const cfg = loadConfig();
+      let savedBadgeTimer = null;
+      function saveConfig() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg));
+          el("savedBadge").textContent = "Đã lưu";
+          clearTimeout(savedBadgeTimer);
+          savedBadgeTimer = setTimeout(() => { el("savedBadge").textContent = ""; }, 1200);
+        } catch {}
+      }
+
+      // --- Runtime Audio & Sync State (Strictly AudioBufferSourceNode, NO AudioWorklet) ---
+      let audioCtx = null;
+      let resyncGain = null;
+      let eqLowNode = null;
+      let eqMidNode = null;
+      let eqHighNode = null;
+      let gainNode = null;
+      let softLimiter = null;
+      let mediaStreamDest = null;
+      let outputRoute = "direct"; // "direct" | "mediastream"
+
+      let ws = null;
+      let wsOpenedAt = 0;
+      let lastPongAt = 0;
+      let wantPlaying = false;
+      let reconnectTimer = null;
+      let reconnectAttempt = 0;
+      let pingInterval = null;
+      let telemetryInterval = null;
+
+      let clockSamples = [];
+      let clockOffsetMs = 0;
+      let clockLocked = false;
+      let rttMs = 0;
+
+      let activeSources = new Set();
+      let nextPlayTimeSec = 0;
+      let forceResync = false;
+      let needFadeIn = true;
+      let lastSeq = null;
+      let packetsLost = 0;
+      let smoothedDriftMs = 0;
+      let currentBufferMs = 0;
+      let currentDriftMs = 0;
+      let syncStatus = "idle";
+      let underruns = 0;
+
+      // Keep-awake & Blackout state
+      let wakeLockSentinel = null;
+      let canvasDrawTimer = null;
+      let silentAudioUrl = null;
+      let blackoutShiftTimer = null;
+      let lastBlackoutTap = 0;
+      let awakeMode = "Tắt";
+
+      function createSilentWavUrl() {
+        const sampleRate = 8000;
+        const numSamples = sampleRate;
+        const buffer = new ArrayBuffer(44 + numSamples);
+        const view = new DataView(buffer);
+        const writeStr = (off, str) => {
+          for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i));
+        };
+        writeStr(0, "RIFF");
+        view.setUint32(4, 36 + numSamples, true);
+        writeStr(8, "WAVE");
+        writeStr(12, "fmt ");
+        view.setUint32(16, 16, true);
+        view.setUint16(20, 1, true);
+        view.setUint16(22, 1, true);
+        view.setUint32(24, sampleRate, true);
+        view.setUint32(28, sampleRate, true);
+        view.setUint16(32, 1, true);
+        view.setUint16(34, 8, true);
+        writeStr(36, "data");
+        view.setUint32(40, numSamples, true);
+        new Uint8Array(buffer, 44).fill(128);
+        return URL.createObjectURL(new Blob([buffer], { type: "audio/wav" }));
+      }
+
+      async function enableKeepAwake() {
+        const activeModes = [];
+        try {
+          if (!silentAudioUrl) silentAudioUrl = createSilentWavUrl();
+          const a = el("silentAudio");
+          if (a.src !== silentAudioUrl) a.src = silentAudioUrl;
+          a.volume = 0.01;
+          await a.play();
+          activeModes.push("Audio");
+        } catch {}
+
+        if ("wakeLock" in navigator && navigator.wakeLock && typeof navigator.wakeLock.request === "function") {
+          try {
+            wakeLockSentinel = await navigator.wakeLock.request("screen");
+            wakeLockSentinel.addEventListener("release", () => { wakeLockSentinel = null; });
+            activeModes.push("WakeLock");
+          } catch {}
+        }
+
+        if (!activeModes.includes("WakeLock")) {
+          try {
+            const canvas = el("silentCanvas");
+            const ctx2d = canvas.getContext("2d");
+            const video = el("silentVideo");
+            if (ctx2d && typeof canvas.captureStream === "function") {
+              let toggle = false;
+              const draw = () => {
+                toggle = !toggle;
+                ctx2d.fillStyle = toggle ? "#010101" : "#020202";
+                ctx2d.fillRect(0, 0, 16, 16);
+              };
+              draw();
+              clearInterval(canvasDrawTimer);
+              canvasDrawTimer = setInterval(draw, 2000);
+              video.srcObject = canvas.captureStream(1);
+              await video.play();
+              activeModes.push("VideoFB");
+            }
+          } catch {}
+        }
+
+        awakeMode = activeModes.length ? activeModes.join(" + ") : "Tối ưu nhẹ";
+        el("statAwake").textContent = awakeMode;
+        el("statAwake").className = "stat-v " + (activeModes.length ? "ok" : "warn");
+      }
+
+      function disableKeepAwake() {
+        clearInterval(canvasDrawTimer);
+        canvasDrawTimer = null;
+        if (wakeLockSentinel) {
+          wakeLockSentinel.release().catch(() => {});
+          wakeLockSentinel = null;
+        }
+        try { el("silentAudio").pause(); } catch {}
+        try {
+          const v = el("silentVideo");
+          v.pause();
+          v.srcObject = null;
+        } catch {}
+        awakeMode = "Tắt";
+        el("statAwake").textContent = "Tắt";
+        el("statAwake").className = "stat-v";
+      }
+
+      // --- Black Screen Battery-Saver Overlay ---
+      function enterBlackout() {
+        el("blackoutSub").textContent = `${cfg.name} · ${wantPlaying ? "Đang phát âm thanh" : "Chưa bật loa"}`;
+        blackoutOverlay.classList.add("show");
+        if (wantPlaying) enableKeepAwake();
+        clearInterval(blackoutShiftTimer);
+        blackoutShiftTimer = setInterval(() => {
+          const dx = Math.round((Math.random() - 0.5) * 34);
+          const dy = Math.round((Math.random() - 0.5) * 56);
+          blackoutInner.style.transform = `translate(${dx}px, ${dy}px)`;
+        }, 60000);
+      }
+
+      function exitBlackout() {
+        blackoutOverlay.classList.remove("show");
+        clearInterval(blackoutShiftTimer);
+        blackoutShiftTimer = null;
+        blackoutInner.style.transform = "";
+      }
+
+      blackoutOverlay.addEventListener("pointerup", (ev) => {
+        ev.preventDefault();
+        const now = Date.now();
+        if (now - lastBlackoutTap < 400) {
+          lastBlackoutTap = 0;
+          exitBlackout();
+        } else {
+          lastBlackoutTap = now;
+        }
+      });
+      el("blackoutBtn").addEventListener("click", enterBlackout);
+
+      // --- Media Session API (lock-screen controls & better mobile background priority) ---
+      function updateMediaSession() {
+        if (!("mediaSession" in navigator)) return;
+        try {
+          if (typeof MediaMetadata !== "undefined") {
+            navigator.mediaSession.metadata = new MediaMetadata({
+              title: cfg.name || "LAN Audio Speaker",
+              artist: wantPlaying ? "Đang đồng bộ âm thanh Wi-Fi" : "Đã tạm dừng",
+              album: "LAN Multi-Room Audio Sync",
+              artwork: [{ src: "/static/icon-192.png", sizes: "192x192", type: "image/png" }],
+            });
+          }
+          navigator.mediaSession.playbackState = wantPlaying
+            ? (cfg.muted ? "paused" : "playing")
+            : "none";
+          navigator.mediaSession.setActionHandler("play", () => {
+            if (!wantPlaying) startSpeaker();
+            else if (cfg.muted) {
+              cfg.muted = false;
+              applyGain();
+              syncUiFromCfg();
+              saveConfig();
+              updateStatusUi();
+              sendStateTelemetry();
+            }
+          });
+          navigator.mediaSession.setActionHandler("pause", () => {
+            if (wantPlaying && !cfg.muted) {
+              cfg.muted = true;
+              applyGain();
+              syncUiFromCfg();
+              saveConfig();
+              updateStatusUi();
+              sendStateTelemetry();
+            }
+          });
+          navigator.mediaSession.setActionHandler("stop", () => {
+            if (wantPlaying) stopSpeaker();
+          });
+        } catch {}
+      }
+
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible" && wantPlaying) {
+          if (audioCtx && audioCtx.state !== "running") {
+            audioCtx.resume().catch(() => {});
+          }
+          enableKeepAwake();
+          if (!ws || ws.readyState !== WebSocket.OPEN) {
+            reconnectAttempt = 0;
+            connectWebSocket();
+          }
+        }
+      });
+
+      window.addEventListener("pagehide", () => {
+        if (ws && ws.readyState === WebSocket.OPEN) {
+          try { ws.close(1000, "pagehide"); } catch {}
+        }
+      });
+
+      function playIdentifyChime() {
+        if (!audioCtx || !softLimiter) return;
+        try {
+          if (audioCtx.state !== "running") audioCtx.resume().catch(() => {});
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const env = audioCtx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(880, now);
+          osc.frequency.setValueAtTime(1320, now + 0.17);
+          env.gain.setValueAtTime(0.0001, now);
+          env.gain.linearRampToValueAtTime(0.32, now + 0.015);
+          env.gain.exponentialRampToValueAtTime(0.0001, now + 0.42);
+          osc.connect(env);
+          env.connect(softLimiter);
+          osc.start(now);
+          osc.stop(now + 0.44);
+          osc.onended = () => { try { osc.disconnect(); env.disconnect(); } catch {} };
+
+          const btn = el("powerBtn");
+          btn.style.boxShadow = "0 0 0 5px #fbbf24, 0 10px 30px rgba(251,191,36,0.55)";
+          setTimeout(() => { btn.style.boxShadow = ""; }, 600);
+        } catch {}
+      }
+
+      resumeBannerEl.addEventListener("click", () => {
+        if (!audioCtx) return;
+        audioCtx.resume().catch(() => {});
+        try {
+          const b = audioCtx.createBuffer(1, 1, audioCtx.sampleRate);
+          const s = audioCtx.createBufferSource();
+          s.buffer = b;
+          s.connect(audioCtx.destination);
+          s.start(0);
+        } catch {}
+        resumeBannerEl.classList.remove("show");
+      });
+
+      window.addEventListener("online", () => {
+        if (wantPlaying && (!ws || ws.readyState !== WebSocket.OPEN)) {
+          reconnectAttempt = 0;
+          clearTimeout(reconnectTimer);
+          connectWebSocket();
+        }
+      });
+
+      // --- Audio Parameter Helpers ---
+      function applyGain() {
+        if (!gainNode || !audioCtx) return;
+        const target = cfg.muted ? 0.0 : cfg.volume;
+        try {
+          gainNode.gain.setTargetAtTime(target, audioCtx.currentTime, 0.015);
+        } catch {
+          gainNode.gain.value = target;
+        }
+      }
+
+      function applyEq() {
+        if (!audioCtx || !eqLowNode || !eqMidNode || !eqHighNode) return;
+        const t = audioCtx.currentTime;
+        try {
+          eqLowNode.gain.setTargetAtTime(cfg.eqBass, t, 0.02);
+          eqMidNode.gain.setTargetAtTime(cfg.eqMid, t, 0.02);
+          eqHighNode.gain.setTargetAtTime(cfg.eqTreble, t, 0.02);
+        } catch {
+          eqLowNode.gain.value = cfg.eqBass;
+          eqMidNode.gain.value = cfg.eqMid;
+          eqHighNode.gain.value = cfg.eqTreble;
+        }
+      }
+
+      function fmtDb(v) {
+        return `${v >= 0 ? "+" : ""}${Number(v).toFixed(1)} dB`;
+      }
+
+      function syncUiFromCfg() {
+        el("nameInput").value = cfg.name;
+        el("delaySlider").value = String(cfg.delayMs);
+        el("delayVal").textContent = `${cfg.delayMs} ms`;
+        const pct = Math.round(cfg.volume * 100);
+        el("volSlider").value = String(pct);
+        el("volSlider").classList.toggle("boost-range", pct > 100);
+        el("volVal").textContent = `${pct}%`;
+        el("volVal").classList.toggle("boost", pct > 100);
+        el("volHint").innerHTML = pct > 100
+          ? `⚡ <strong>Chế độ Boost (${pct}%)</strong> — Soft Limiter đang chống rè vỡ tiếng.`
+          : `Có <strong>DynamicsCompressorNode</strong> bảo vệ chống rè vỡ tiếng khi tăng trên 100%.`;
+        const muteBtn = el("muteBtn");
+        muteBtn.classList.toggle("muted", cfg.muted);
+        muteBtn.textContent = cfg.muted ? "🔇 Đã tắt" : "🔊 Bật";
+
+        el("eqBass").value = String(cfg.eqBass);
+        el("eqMid").value = String(cfg.eqMid);
+        el("eqTreble").value = String(cfg.eqTreble);
+        el("eqBassVal").textContent = fmtDb(cfg.eqBass);
+        el("eqMidVal").textContent = fmtDb(cfg.eqMid);
+        el("eqTrebleVal").textContent = fmtDb(cfg.eqTreble);
+        updateMediaSession();
+      }
+
+      function updatePowerButton() {
+        const btn = el("powerBtn");
+        btn.classList.toggle("active", wantPlaying);
+        el("powerIcon").textContent = wantPlaying ? "⏹" : "🔊";
+        el("powerText").textContent = wantPlaying ? "ĐANG PHÁT — NHẤN ĐỂ DỪNG" : "KẾT NỐI & BẬT LOA";
+        el("blackoutSub").textContent = `${cfg.name} · ${wantPlaying ? "Đang phát âm thanh" : "Chưa bật loa"}`;
+      }
+
+      function updateStatusUi() {
+        const stEl = el("statStatus");
+        if (!wantPlaying) {
+          stEl.textContent = "Chưa bật";
+          stEl.className = "stat-v";
+        } else if (!ws || ws.readyState !== WebSocket.OPEN) {
+          stEl.textContent = "Đang kết nối lại...";
+          stEl.className = "stat-v warn";
+        } else if (cfg.muted) {
+          stEl.textContent = "Đã tắt tiếng";
+          stEl.className = "stat-v err";
+        } else if (syncStatus === "adjusting") {
+          stEl.textContent = "Đang chỉnh nhịp";
+          stEl.className = "stat-v warn";
+        } else {
+          stEl.textContent = "Đồng bộ tốt";
+          stEl.className = "stat-v ok";
+        }
+        el("statPing").textContent = rttMs > 0 ? `${Math.round(rttMs)} ms · ${lastCodecLabel}` : `-- ms · ${lastCodecLabel}`;
+        const dStr = `${currentDriftMs >= 0 ? "+" : ""}${Math.round(currentDriftMs)}`;
+        el("statBuffer").textContent = wantPlaying ? `${Math.round(currentBufferMs)} / ${dStr} ms` : "-- / -- ms";
+      }
+
+      function sendJson(obj) {
+        if (ws && ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify(obj));
+        }
+      }
+
+      function updateBufferHint() {
+        bufferHintEl.textContent = `Đồng bộ 2 chiều với laptop. Đệm: ${baseBufferMs}ms · chỉnh mượt 8–45ms (0.995–1.005x), resync > 60ms.`;
+      }
+
+      function setBaseBuffer(ms) {
+        const val = Math.max(60, Math.min(200, Math.round(Number(ms) || 100)));
+        if (val !== baseBufferMs) {
+          baseBufferMs = val;
+          forceResync = true;
+          updateBufferHint();
+        }
+      }
+
+      function sendStateTelemetry() {
+        sendJson({
+          type: "state",
+          name: cfg.name,
+          delay_ms: cfg.delayMs,
+          volume: cfg.volume,
+          muted: cfg.muted,
+          eq_bass: cfg.eqBass,
+          eq_mid: cfg.eqMid,
+          eq_treble: cfg.eqTreble,
+          playing: wantPlaying,
+          rtt_ms: Number(rttMs.toFixed(1)),
+          buffer_ms: Number(currentBufferMs.toFixed(1)),
+          drift_ms: Number(currentDriftMs.toFixed(1)),
+          underruns,
+          packets_lost: packetsLost,
+          status: cfg.muted ? "muted" : syncStatus,
+        });
+      }
+
+      function sendPing() {
+        if (ws && ws.readyState === WebSocket.OPEN) {
+          if (lastPongAt > 0 && Date.now() - lastPongAt > 14000) {
+            try { ws.close(); } catch {}
+            return;
+          }
+          sendJson({ type: "ping", t0: performance.now() });
+        }
+      }
+
+      function handlePong(msg) {
+        lastPongAt = Date.now();
+        const t1 = performance.now();
+        const t0 = Number(msg.t0);
+        const serverTs = Number(msg.server_ts);
+        if (!Number.isFinite(t0) || !Number.isFinite(serverTs)) return;
+
+        const rtt = Math.max(0, t1 - t0);
+        const clientMid = (t0 + t1) * 0.5;
+        const offset = serverTs - clientMid;
+
+        clockSamples.push({ rtt, offset });
+        if (clockSamples.length > 10) clockSamples.shift();
+
+        const sorted = [...clockSamples].sort((a, b) => a.rtt - b.rtt);
+        const bestCount = Math.min(3, sorted.length);
+        const bestOffsets = sorted.slice(0, bestCount).map((s) => s.offset).sort((a, b) => a - b);
+        const medianOffset = bestOffsets[Math.floor(bestOffsets.length / 2)];
+        rttMs = sorted[0].rtt;
+
+        if (!clockLocked || Math.abs(medianOffset - clockOffsetMs) > 100) {
+          clockOffsetMs = medianOffset;
+          clockLocked = true;
+        } else {
+          clockOffsetMs += (medianOffset - clockOffsetMs) * 0.2;
+        }
+        updateStatusUi();
+      }
+
+      function stopAllScheduledAudio(withFade = true) {
+        const oldSources = activeSources;
+        activeSources = new Set();
+        nextPlayTimeSec = 0;
+        smoothedDriftMs = 0;
+        needFadeIn = true;
+
+        if (withFade && audioCtx && resyncGain && eqLowNode && oldSources.size > 0) {
+          const oldBus = resyncGain;
+          const now = audioCtx.currentTime;
+          try {
+            oldBus.gain.cancelScheduledValues(now);
+            oldBus.gain.setValueAtTime(oldBus.gain.value, now);
+            oldBus.gain.linearRampToValueAtTime(0.0001, now + 0.006);
+          } catch {}
+
+          const nextBus = audioCtx.createGain();
+          nextBus.gain.value = 1.0;
+          nextBus.connect(eqLowNode);
+          resyncGain = nextBus;
+
+          setTimeout(() => {
+            for (const src of oldSources) {
+              try {
+                src.onended = null;
+                src.stop(0);
+                src.disconnect();
+              } catch {}
+            }
+            try { oldBus.disconnect(); } catch {}
+          }, 14);
+          return;
+        }
+
+        for (const src of oldSources) {
+          try {
+            src.onended = null;
+            src.stop(0);
+            src.disconnect();
+          } catch {}
+        }
+      }
+
+      function decodeStereoAdpcmInto(arrayBuffer, offset, view, ch0, ch1, frameCount) {
+        let predL = view.getInt16(offset, true);
+        let idxL = view.getUint8(offset + 2);
+        let predR = view.getInt16(offset + 4, true);
+        let idxR = view.getUint8(offset + 6);
+        if (idxL > 88) idxL = 88;
+        if (idxR > 88) idxR = 88;
+
+        const data = new Uint8Array(arrayBuffer, offset + ADPCM_HEADER_SIZE, frameCount);
+        for (let i = 0; i < frameCount; i++) {
+          const b = data[i];
+          const nl = b & 0x0f;
+          const nr = b >> 4;
+
+          let step = IMA_STEP_TABLE[idxL];
+          let vp = step >> 3;
+          if (nl & 4) vp += step;
+          if (nl & 2) vp += step >> 1;
+          if (nl & 1) vp += step >> 2;
+          predL = (nl & 8) ? predL - vp : predL + vp;
+          if (predL > 32767) predL = 32767;
+          else if (predL < -32768) predL = -32768;
+          idxL += IMA_INDEX_TABLE[nl];
+          if (idxL < 0) idxL = 0;
+          else if (idxL > 88) idxL = 88;
+          ch0[i] = predL * INV_32768;
+
+          step = IMA_STEP_TABLE[idxR];
+          vp = step >> 3;
+          if (nr & 4) vp += step;
+          if (nr & 2) vp += step >> 1;
+          if (nr & 1) vp += step >> 2;
+          predR = (nr & 8) ? predR - vp : predR + vp;
+          if (predR > 32767) predR = 32767;
+          else if (predR < -32768) predR = -32768;
+          idxR += IMA_INDEX_TABLE[nr];
+          if (idxR < 0) idxR = 0;
+          else if (idxR > 88) idxR = 88;
+          ch1[i] = predR * INV_32768;
+        }
+      }
+
+      function handleBinaryAudio(arrayBuffer) {
+        if (!wantPlaying || !audioCtx || !resyncGain) return;
+        if (audioCtx.state !== "running") {
+          audioCtx.resume().catch(() => {});
+        }
+        if (arrayBuffer.byteLength <= HEADER_SIZE) return;
+
+        if (!clockLocked && (performance.now() - wsOpenedAt) < 600) {
+          return;
+        }
+
+        const view = new DataView(arrayBuffer);
+        const seq = view.getUint32(0, true);
+        const serverTsMs = view.getFloat64(4, true);
+        const sampleRate = view.getUint16(12, true);
+        const channels = view.getUint8(14);
+        const flags = view.getUint8(15);
+
+        // Fast-drop stale backlog frames before spending CPU/GC decoding PCM or ADPCM
+        const serverNowEstMs = performance.now() + clockOffsetMs;
+        const packetAgeMs = clockLocked ? (serverNowEstMs - serverTsMs) : 0;
+        if (clockLocked && packetAgeMs > (baseBufferMs + cfg.delayMs + 120)) {
+          lastSeq = seq;
+          forceResync = true;
+          return;
+        }
+
+        const isClick = Boolean(flags & FLAG_CLICK_TEST);
+        const isPink = Boolean(flags & FLAG_PINK_NOISE);
+        const isAdpcm = Boolean(flags & FLAG_CODEC_ADPCM);
+
+        if (isClick !== lastClickFlag) {
+          lastClickFlag = isClick;
+          clickTestBannerEl.classList.toggle("show", isClick);
+        }
+        if (isPink !== lastPinkFlag) {
+          lastPinkFlag = isPink;
+          pinkNoiseBannerEl.classList.toggle("show", isPink);
+        }
+        lastCodecLabel = isAdpcm ? "ADPCM" : (channels === 1 ? "Mono" : "PCM");
+
+        if (lastSeq !== null) {
+          const seqDiff = (seq - lastSeq) >>> 0;
+          if (seqDiff === 0 || seqDiff > 0x80000000) return;
+          if (seqDiff > 1) {
+            if (seqDiff <= 50) packetsLost += (seqDiff - 1);
+            if (seqDiff > 4) forceResync = true;
+          }
+        }
+        lastSeq = seq;
+
+        if (!sampleRate || (channels !== 1 && channels !== 2)) return;
+
+        let frameCount = 0;
+        let audioBuffer = null;
+
+        if (isAdpcm) {
+          if (channels !== 2 || arrayBuffer.byteLength <= HEADER_SIZE + ADPCM_HEADER_SIZE) return;
+          frameCount = arrayBuffer.byteLength - HEADER_SIZE - ADPCM_HEADER_SIZE;
+          audioBuffer = audioCtx.createBuffer(2, frameCount, sampleRate);
+          const ch0 = audioBuffer.getChannelData(0);
+          const ch1 = audioBuffer.getChannelData(1);
+          decodeStereoAdpcmInto(arrayBuffer, HEADER_SIZE, view, ch0, ch1, frameCount);
+          if (needFadeIn) {
+            const ramp = Math.min(frameCount, Math.max(1, Math.round(sampleRate * 0.003)));
+            for (let i = 0; i < ramp; i++) {
+              const g = i / ramp;
+              ch0[i] *= g;
+              ch1[i] *= g;
+            }
+          }
+        } else {
+          const pcmByteLen = arrayBuffer.byteLength - HEADER_SIZE;
+          const int16Count = pcmByteLen >> 1;
+          frameCount = Math.floor(int16Count / channels);
+          if (frameCount <= 0) return;
+
+          const pcm = new Int16Array(arrayBuffer, HEADER_SIZE, frameCount * channels);
+          audioBuffer = audioCtx.createBuffer(channels, frameCount, sampleRate);
+
+          if (channels === 1) {
+            const ch0 = audioBuffer.getChannelData(0);
+            for (let i = 0; i < frameCount; i++) ch0[i] = pcm[i] * INV_32768;
+            if (needFadeIn) {
+              const ramp = Math.min(frameCount, Math.max(1, Math.round(sampleRate * 0.003)));
+              for (let i = 0; i < ramp; i++) ch0[i] *= i / ramp;
+            }
+          } else {
+            const ch0 = audioBuffer.getChannelData(0);
+            const ch1 = audioBuffer.getChannelData(1);
+            for (let i = 0, j = 0; i < frameCount; i++, j += 2) {
+              ch0[i] = pcm[j] * INV_32768;
+              ch1[i] = pcm[j + 1] * INV_32768;
+            }
+            if (needFadeIn) {
+              const ramp = Math.min(frameCount, Math.max(1, Math.round(sampleRate * 0.003)));
+              for (let i = 0; i < ramp; i++) {
+                const g = i / ramp;
+                ch0[i] *= g;
+                ch1[i] *= g;
+              }
+            }
+          }
+        }
+
+        const nowSec = audioCtx.currentTime;
+        const idealPlayCtx = nowSec + (baseBufferMs + cfg.delayMs - packetAgeMs) / 1000.0;
+
+        let rawDriftMs = nextPlayTimeSec > 0 ? (nextPlayTimeSec - idealPlayCtx) * 1000.0 : 0;
+        let playbackRate = 1.0;
+
+        const needsHardResync =
+          forceResync ||
+          nextPlayTimeSec === 0 ||
+          nextPlayTimeSec < nowSec + 0.008 ||
+          Math.abs(rawDriftMs) > 60.0;
+
+        if (needsHardResync) {
+          if (!forceResync && nextPlayTimeSec > 0 && nextPlayTimeSec < nowSec + 0.008) {
+            underruns++;
+          }
+          if (forceResync || nextPlayTimeSec > nowSec + 0.15) {
+            stopAllScheduledAudio(true);
+          }
+          nextPlayTimeSec = Math.max(nowSec + 0.025, idealPlayCtx);
+          rawDriftMs = (nextPlayTimeSec - idealPlayCtx) * 1000.0;
+          smoothedDriftMs = 0;
+          playbackRate = 1.0;
+          forceResync = false;
+          needFadeIn = false;
+          syncStatus = "synced";
+        } else {
+          needFadeIn = false;
+          // Smooth Drift Correction: gently warp playbackRate within [0.995, 1.005] for 8–45ms drift
+          smoothedDriftMs += (rawDriftMs - smoothedDriftMs) * 0.18;
+          const absDrift = Math.abs(smoothedDriftMs);
+          if (absDrift >= 8.0) {
+            const norm = Math.min(1.0, (absDrift - 8.0) / (45.0 - 8.0));
+            const delta = 0.0015 + norm * 0.0035; // strictly 0.0015 .. 0.005
+            playbackRate = smoothedDriftMs > 0 ? (1.0 + delta) : (1.0 - delta);
+            syncStatus = absDrift > 15.0 ? "adjusting" : "synced";
+          } else {
+            playbackRate = 1.0;
+            syncStatus = "synced";
+          }
+        }
+
+        const src = audioCtx.createBufferSource();
+        src.buffer = audioBuffer;
+        src.playbackRate.value = playbackRate;
+        src.connect(resyncGain);
+        const targetSet = activeSources;
+        targetSet.add(src);
+        src.onended = () => {
+          targetSet.delete(src);
+          try { src.disconnect(); } catch {}
+        };
+        src.start(nextPlayTimeSec);
+
+        nextPlayTimeSec += audioBuffer.duration / playbackRate;
+        currentBufferMs = Math.max(0, (nextPlayTimeSec - nowSec) * 1000.0);
+        currentDriftMs = smoothedDriftMs;
+      }
+
+      function clearTimers() {
+        clearInterval(pingInterval);
+        clearInterval(telemetryInterval);
+        pingInterval = null;
+        telemetryInterval = null;
+        clearTimeout(reconnectTimer);
+        reconnectTimer = null;
+      }
+
+      function connectWebSocket() {
+        if (!wantPlaying) return;
+        clearTimeout(reconnectTimer);
+
+        const proto = location.protocol === "https:" ? "wss:" : "ws:";
+        ws = new WebSocket(`${proto}//${location.host}/ws/client`);
+        ws.binaryType = "arraybuffer";
+
+        ws.addEventListener("open", () => {
+          reconnectAttempt = 0;
+          wsOpenedAt = performance.now();
+          lastPongAt = Date.now();
+          clockSamples = [];
+          clockLocked = false;
+          lastSeq = null;
+          smoothedDriftMs = 0;
+          forceResync = true;
+          needFadeIn = true;
+
+          sendJson({
+            type: "hello",
+            client_id: cfg.clientId,
+            name: cfg.name,
+            delay_ms: cfg.delayMs,
+            volume: cfg.volume,
+            muted: cfg.muted,
+            eq_bass: cfg.eqBass,
+            eq_mid: cfg.eqMid,
+            eq_treble: cfg.eqTreble,
+            playing: wantPlaying,
+          });
+
+          for (let i = 0; i < 5; i++) {
+            setTimeout(() => {
+              if (ws && ws.readyState === WebSocket.OPEN) sendPing();
+            }, i * 120);
+          }
+
+          clearInterval(pingInterval);
+          pingInterval = setInterval(sendPing, 5000);
+
+          clearInterval(telemetryInterval);
+          telemetryInterval = setInterval(() => {
+            updateStatusUi();
+            sendStateTelemetry();
+          }, 1000);
+
+          updateStatusUi();
+          updateMediaSession();
+        });
+
+        ws.addEventListener("message", (event) => {
+          if (typeof event.data === "string") {
+            let msg;
+            try { msg = JSON.parse(event.data); } catch { return; }
+
+            if (msg.type === "pong") {
+              handlePong(msg);
+            } else if (msg.type === "identify") {
+              playIdentifyChime();
+            } else if (msg.type === "welcome") {
+              if (msg.is_local_feedback) el("feedbackBanner").classList.add("show");
+              lastClickFlag = Boolean(msg.click_test);
+              lastPinkFlag = Boolean(msg.pink_noise);
+              clickTestBannerEl.classList.toggle("show", lastClickFlag);
+              pinkNoiseBannerEl.classList.toggle("show", lastPinkFlag);
+              if (typeof msg.base_buffer_ms === "number") setBaseBuffer(msg.base_buffer_ms);
+            } else if (msg.type === "stream_info") {
+              lastClickFlag = Boolean(msg.click_test);
+              lastPinkFlag = Boolean(msg.pink_noise);
+              clickTestBannerEl.classList.toggle("show", lastClickFlag);
+              pinkNoiseBannerEl.classList.toggle("show", lastPinkFlag);
+              if (typeof msg.base_buffer_ms === "number") setBaseBuffer(msg.base_buffer_ms);
+              forceResync = true;
+            } else if (msg.type === "set_params") {
+              let changed = false;
+              if (typeof msg.delay_ms === "number") {
+                const newDelay = Math.max(0, Math.min(600, Math.round(msg.delay_ms / 5) * 5));
+                if (newDelay !== cfg.delayMs) {
+                  cfg.delayMs = newDelay;
+                  forceResync = true;
+                  changed = true;
+                }
+              }
+              if (typeof msg.volume === "number") {
+                cfg.volume = clampVol(msg.volume);
+                applyGain();
+                changed = true;
+              }
+              if (typeof msg.muted === "boolean") {
+                cfg.muted = msg.muted;
+                applyGain();
+                changed = true;
+              }
+              if (typeof msg.eq_bass === "number") {
+                cfg.eqBass = clampEq(msg.eq_bass);
+                applyEq();
+                changed = true;
+              }
+              if (typeof msg.eq_mid === "number") {
+                cfg.eqMid = clampEq(msg.eq_mid);
+                applyEq();
+                changed = true;
+              }
+              if (typeof msg.eq_treble === "number") {
+                cfg.eqTreble = clampEq(msg.eq_treble);
+                applyEq();
+                changed = true;
+              }
+              if (typeof msg.name === "string" && msg.name.trim()) {
+                cfg.name = msg.name.trim().slice(0, 40);
+                changed = true;
+              }
+              if (changed) {
+                syncUiFromCfg();
+                saveConfig();
+                updateStatusUi();
+              }
+            }
+          } else if (event.data instanceof ArrayBuffer) {
+            handleBinaryAudio(event.data);
+          }
+        });
+
+        ws.addEventListener("close", () => {
+          clearInterval(pingInterval);
+          clearInterval(telemetryInterval);
+          pingInterval = null;
+          telemetryInterval = null;
+          lastSeq = null;
+          smoothedDriftMs = 0;
+          stopAllScheduledAudio(false);
+          updateStatusUi();
+          if (wantPlaying) {
+            const delay = Math.min(5000, 700 * Math.pow(1.4, reconnectAttempt++));
+            reconnectTimer = setTimeout(connectWebSocket, delay);
+          }
+        });
+
+        ws.addEventListener("error", () => {
+          try { ws.close(); } catch {}
+        });
+      }
+
+      function fallbackToDirectOutput() {
+        if (!audioCtx || !softLimiter || outputRoute === "direct") return;
+        try { softLimiter.connect(audioCtx.destination); } catch {}
+        if (mediaStreamDest) {
+          try { softLimiter.disconnect(mediaStreamDest); } catch {}
+        }
+        try { el("streamAudio").pause(); } catch {}
+        outputRoute = "direct";
+      }
+
+      function tryUpgradeToMediaStreamOutput() {
+        if (!audioCtx || !softLimiter) return;
+        if (typeof audioCtx.createMediaStreamDestination !== "function") {
+          outputRoute = "direct";
+          return;
+        }
+        const streamAudioEl = el("streamAudio");
+        try {
+          if (!mediaStreamDest) {
+            mediaStreamDest = audioCtx.createMediaStreamDestination();
+          }
+          if (streamAudioEl.srcObject !== mediaStreamDest.stream) {
+            streamAudioEl.srcObject = mediaStreamDest.stream;
+          }
+          streamAudioEl.muted = false;
+          streamAudioEl.volume = 1.0;
+          streamAudioEl.onerror = () => { if (wantPlaying) fallbackToDirectOutput(); };
+          streamAudioEl.onstalled = () => { if (wantPlaying && streamAudioEl.paused) fallbackToDirectOutput(); };
+          streamAudioEl.onabort = () => { if (wantPlaying) fallbackToDirectOutput(); };
+
+          const playPromise = streamAudioEl.play();
+          if (playPromise && typeof playPromise.then === "function") {
+            playPromise.then(() => {
+              const hasLiveTrack = mediaStreamDest.stream.getAudioTracks().some((t) => t.readyState === "live");
+              if (wantPlaying && !streamAudioEl.paused && hasLiveTrack) {
+                try {
+                  softLimiter.connect(mediaStreamDest);
+                  softLimiter.disconnect(audioCtx.destination);
+                  outputRoute = "mediastream";
+                } catch {
+                  fallbackToDirectOutput();
+                }
+              } else {
+                fallbackToDirectOutput();
+              }
+            }).catch(() => {
+              fallbackToDirectOutput();
+            });
+          }
+        } catch {
+          fallbackToDirectOutput();
+        }
+      }
+
+      // --- Build Web Audio graph synchronously on user tap (iOS Safari compatible, NO AudioWorklet) ---
+      function startSpeaker() {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) {
+          alert("Trình duyệt này không hỗ trợ Web Audio API.");
+          return;
+        }
+        if (!audioCtx) {
+          audioCtx = new AudioCtx();
+
+          // Signal chain:
+          // source -> resyncGain -> eqLow -> eqMid -> eqHigh -> gainNode (0..200%) -> softLimiter -> destination
+          softLimiter = audioCtx.createDynamicsCompressor();
+          softLimiter.threshold.value = -2.0;
+          softLimiter.knee.value = 4.0;
+          softLimiter.ratio.value = 16.0;
+          softLimiter.attack.value = 0.002;
+          softLimiter.release.value = 0.10;
+          softLimiter.connect(audioCtx.destination);
+
+          audioCtx.onstatechange = () => {
+            clearTimeout(resumeBannerTimer);
+            if (!wantPlaying) {
+              resumeBannerEl.classList.remove("show");
+              return;
+            }
+            if (audioCtx.state === "running") {
+              resumeBannerEl.classList.remove("show");
+            } else {
+              // Handle iOS Safari "interrupted" or "suspended" after phone call / Siri
+              audioCtx.resume().catch(() => {});
+              resumeBannerTimer = setTimeout(() => {
+                if (wantPlaying && audioCtx && audioCtx.state !== "running") {
+                  resumeBannerEl.classList.add("show");
+                }
+              }, 300);
+            }
+          };
+
+          gainNode = audioCtx.createGain();
+          gainNode.gain.value = cfg.muted ? 0 : cfg.volume;
+          gainNode.connect(softLimiter);
+
+          eqHighNode = audioCtx.createBiquadFilter();
+          eqHighNode.type = "highshelf";
+          eqHighNode.frequency.value = 6500;
+          eqHighNode.gain.value = cfg.eqTreble;
+          eqHighNode.connect(gainNode);
+
+          eqMidNode = audioCtx.createBiquadFilter();
+          eqMidNode.type = "peaking";
+          eqMidNode.frequency.value = 1000;
+          eqMidNode.Q.value = 1.0;
+          eqMidNode.gain.value = cfg.eqMid;
+          eqMidNode.connect(eqHighNode);
+
+          eqLowNode = audioCtx.createBiquadFilter();
+          eqLowNode.type = "lowshelf";
+          eqLowNode.frequency.value = 120;
+          eqLowNode.gain.value = cfg.eqBass;
+          eqLowNode.connect(eqMidNode);
+
+          resyncGain = audioCtx.createGain();
+          resyncGain.gain.value = 1.0;
+          resyncGain.connect(eqLowNode);
+        }
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume().catch(() => {});
+        }
+        // Unlock iOS Safari hardware audio path immediately
+        try {
+          const unlockBuf = audioCtx.createBuffer(1, 1, audioCtx.sampleRate);
+          const unlockSrc = audioCtx.createBufferSource();
+          unlockSrc.buffer = unlockBuf;
+          unlockSrc.connect(audioCtx.destination);
+          unlockSrc.start(0);
+        } catch {}
+
+        applyGain();
+        applyEq();
+        wantPlaying = true;
+        forceResync = true;
+        syncStatus = "synced";
+        tryUpgradeToMediaStreamOutput();
+        updatePowerButton();
+        updateStatusUi();
+        updateMediaSession();
+        enableKeepAwake();
+        connectWebSocket();
+      }
+
+      function stopSpeaker() {
+        wantPlaying = false;
+        syncStatus = "idle";
+        lastClickFlag = false;
+        lastPinkFlag = false;
+        lastSeq = null;
+        clearTimers();
+        stopAllScheduledAudio(true);
+        fallbackToDirectOutput();
+        disableKeepAwake();
+        clickTestBannerEl.classList.remove("show");
+        pinkNoiseBannerEl.classList.remove("show");
+        resumeBannerEl.classList.remove("show");
+        clearTimeout(resumeBannerTimer);
+        if (ws) {
+          try {
+            sendJson({ type: "state", playing: false, status: "connected" });
+            ws.close();
+          } catch {}
+          ws = null;
+        }
+        updatePowerButton();
+        updateStatusUi();
+        updateMediaSession();
+      }
+
+      // --- UI Event Listeners ---
+      el("powerBtn").addEventListener("click", () => {
+        if (wantPlaying) stopSpeaker();
+        else startSpeaker();
+      });
+
+      let nameDebounce = null;
+      el("nameInput").addEventListener("input", () => {
+        const val = el("nameInput").value.trim().slice(0, 40);
+        if (!val) return;
+        cfg.name = val;
+        clearTimeout(nameDebounce);
+        nameDebounce = setTimeout(() => {
+          saveConfig();
+          updateMediaSession();
+          sendStateTelemetry();
+        }, 300);
+      });
+
+      const updateDelay = (val) => {
+        const clamped = Math.max(0, Math.min(600, Math.round(val / 5) * 5));
+        cfg.delayMs = clamped;
+        forceResync = true;
+        el("delaySlider").value = String(clamped);
+        el("delayVal").textContent = `${clamped} ms`;
+        saveConfig();
+        sendStateTelemetry();
+      };
+
+      el("delaySlider").addEventListener("input", () => updateDelay(Number(el("delaySlider").value)));
+      el("delayMinus").addEventListener("click", () => updateDelay(cfg.delayMs - 5));
+      el("delayPlus").addEventListener("click", () => updateDelay(cfg.delayMs + 5));
+
+      el("volSlider").addEventListener("input", () => {
+        const pct = Math.max(0, Math.min(200, Number(el("volSlider").value)));
+        cfg.volume = pct / 100;
+        applyGain();
+        syncUiFromCfg();
+        saveConfig();
+        sendStateTelemetry();
+      });
+
+      el("muteBtn").addEventListener("click", () => {
+        cfg.muted = !cfg.muted;
+        applyGain();
+        syncUiFromCfg();
+        saveConfig();
+        updateStatusUi();
+        sendStateTelemetry();
+      });
+
+      const bindEq = (inputId, valId, field) => {
+        el(inputId).addEventListener("input", () => {
+          const val = clampEq(el(inputId).value);
+          cfg[field] = val;
+          el(valId).textContent = fmtDb(val);
+          applyEq();
+          saveConfig();
+          sendStateTelemetry();
+        });
+      };
+      bindEq("eqBass", "eqBassVal", "eqBass");
+      bindEq("eqMid", "eqMidVal", "eqMid");
+      bindEq("eqTreble", "eqTrebleVal", "eqTreble");
+
+      el("eqResetBtn").addEventListener("click", () => {
+        cfg.eqBass = 0;
+        cfg.eqMid = 0;
+        cfg.eqTreble = 0;
+        applyEq();
+        syncUiFromCfg();
+        saveConfig();
+        sendStateTelemetry();
+      });
+
+      syncUiFromCfg();
+      updatePowerButton();
+      updateStatusUi();
+    })();
+  </script>
+</body>
+</html>
