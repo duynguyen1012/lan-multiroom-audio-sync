@@ -7,138 +7,203 @@
   <meta name="apple-mobile-web-app-title" content="LAN Loa" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="theme-color" content="#0b1120" />
+  <meta name="theme-color" content="#070c17" />
   <link rel="manifest" href="/manifest.json" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <link rel="icon" type="image/svg+xml" href="/static/icon.svg" />
   <title>Loa Không Dây — LAN Audio Sync</title>
   <style>
     :root {
-      --bg: #0b1120;
-      --card: #111827;
-      --card-2: #1a2438;
-      --border: #273652;
+      --bg: #070c17;
+      --card: rgba(15, 23, 42, 0.84);
+      --card-2: rgba(9, 15, 28, 0.68);
+      --border: rgba(148, 163, 184, 0.14);
+      --border-strong: rgba(148, 163, 184, 0.25);
       --text: #f8fafc;
+      --text-dim: #cbd5e1;
       --muted: #94a3b8;
       --accent: #38bdf8;
+      --accent-2: #7dd3fc;
       --green: #22c55e;
+      --green-soft: #86efac;
       --amber: #f59e0b;
-      --red: #ef4444;
+      --amber-soft: #fde68a;
+      --rose: #f43f5e;
+      --rose-soft: #fda4af;
+      --shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 12px 30px rgba(0, 0, 0, 0.36);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body { overflow-x: hidden; max-width: 100%; }
 
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      background: radial-gradient(circle at top, #152344 0%, var(--bg) 55%);
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(circle at 50% -6%, rgba(14, 165, 233, 0.18), transparent 48%),
+        radial-gradient(circle at 90% 95%, rgba(99, 102, 241, 0.10), transparent 46%);
       color: var(--text);
       min-height: 100vh;
-      padding: max(16px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
+      padding: max(14px, env(safe-area-inset-top)) 15px max(26px, env(safe-area-inset-bottom));
       display: flex;
       justify-content: center;
+      -webkit-font-smoothing: antialiased;
     }
+
+    .ico { width: 16px; height: 16px; flex-shrink: 0; display: inline-block; vertical-align: middle; }
+    .ico-sm { width: 14px; height: 14px; }
+    .ico-lg { width: 22px; height: 22px; }
+    .num { font-variant-numeric: tabular-nums; }
 
     .app {
       width: 100%;
       max-width: 460px;
       display: flex;
       flex-direction: column;
-      gap: 13px;
+      gap: 12px;
     }
 
+    /* Compact Header */
     .header {
-      text-align: center;
-      padding: 4px 0 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 4px 2px 2px;
     }
-    .header h1 { font-size: 1.24rem; font-weight: 800; letter-spacing: -0.01em; }
-    .header p { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .brand-logo {
+      width: 36px; height: 36px; border-radius: 11px;
+      background: linear-gradient(135deg, #0ea5e9, #38bdf8 55%, #6366f1);
+      display: flex; align-items: center; justify-content: center;
+      color: #051324; flex-shrink: 0;
+      box-shadow: 0 5px 16px rgba(14, 165, 233, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    }
+    .header h1 { font-size: 1.04rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
+    .header p { font-size: 0.72rem; color: var(--muted); margin-top: 1px; }
 
+    .live-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 10px; border-radius: 999px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      font-size: 0.72rem; font-weight: 700;
+      color: var(--text-dim); white-space: nowrap; flex-shrink: 0;
+    }
+    .live-dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--muted); flex-shrink: 0;
+    }
+    .live-dot.ok { background: var(--green); box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.18), 0 0 8px var(--green); }
+    .live-dot.warn { background: var(--amber); box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.2), 0 0 8px var(--amber); }
+    .live-dot.err { background: var(--rose); box-shadow: 0 0 0 3px rgba(244, 63, 94, 0.2), 0 0 8px var(--rose); }
+
+    /* Banners */
     .banner {
       display: none;
-      padding: 11px 14px;
-      border-radius: 12px;
-      font-size: 0.84rem;
-      line-height: 1.4;
-      border: 1px solid rgba(245, 158, 11, 0.6);
-      background: rgba(245, 158, 11, 0.14);
-      color: #fde68a;
+      padding: 11px 13px;
+      border-radius: 13px;
+      font-size: 0.82rem;
+      line-height: 1.42;
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      background: rgba(245, 158, 11, 0.11);
+      color: var(--amber-soft);
     }
     .banner.show { display: block; }
     .banner.click-banner {
-      text-align: center;
-      font-weight: 700;
-      border-color: #fbbf24;
-      background: rgba(245, 158, 11, 0.22);
+      text-align: center; font-weight: 700;
+      border-color: rgba(251, 191, 36, 0.65);
+      background: rgba(245, 158, 11, 0.18);
       color: #fef08a;
     }
     .banner.pink-banner {
-      text-align: center;
-      font-weight: 700;
-      border-color: #f472b6;
-      background: rgba(236, 72, 153, 0.2);
-      color: #fbcfe8;
+      text-align: center; font-weight: 700;
+      border-color: rgba(244, 63, 94, 0.55);
+      background: rgba(244, 63, 94, 0.16);
+      color: #fecdd3;
+    }
+    .banner code {
+      background: rgba(0, 0, 0, 0.3); padding: 1px 4px; border-radius: 4px;
     }
 
-    /* Main power button */
+    /* Hero Power & Battery Saver */
     .hero-btn {
       width: 100%;
-      min-height: 74px;
+      min-height: 68px;
       border-radius: 18px;
       border: none;
-      background: linear-gradient(135deg, #0ea5e9, #38bdf8 55%, #22d3ee);
-      color: #051324;
-      font-size: 1.1rem;
+      background: linear-gradient(135deg, #0284c7 0%, #38bdf8 55%, #22d3ee 100%);
+      color: #041322;
+      font-size: 1.03rem;
       font-weight: 800;
       letter-spacing: 0.02em;
       cursor: pointer;
-      box-shadow: 0 10px 28px rgba(56, 189, 248, 0.3);
+      box-shadow: 0 12px 30px rgba(14, 165, 233, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.38);
       transition: transform 0.08s, background 0.2s, box-shadow 0.2s;
       display: flex;
       align-items: center;
       justify-content: center;
       gap: 10px;
-      padding: 14px 18px;
+      padding: 13px 18px;
     }
-    .hero-btn:active { transform: scale(0.97); }
+    .hero-btn:active { transform: scale(0.975); }
     .hero-btn.active {
-      background: linear-gradient(135deg, #16a34a, #22c55e);
-      color: #041b0c;
-      box-shadow: 0 10px 28px rgba(34, 197, 94, 0.3);
+      background: linear-gradient(135deg, #16a34a 0%, #22c55e 60%, #4ade80 100%);
+      color: #031a0b;
+      box-shadow: 0 12px 30px rgba(34, 197, 94, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.32);
+    }
+    .power-pulse {
+      width: 9px; height: 9px; border-radius: 50%;
+      background: rgba(4, 26, 12, 0.85);
+      display: none;
+    }
+    .hero-btn.active .power-pulse {
+      display: inline-block;
+      animation: livePulse 1.4s ease-in-out infinite;
+    }
+    @keyframes livePulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.45); opacity: 0.5; }
     }
 
-    /* Black screen battery-saver trigger */
     .oled-btn {
       width: 100%;
-      padding: 11px 14px;
+      min-height: 44px;
+      padding: 10px 14px;
       border-radius: 13px;
       border: 1px solid var(--border);
-      background: #050811;
-      color: #cbd5e1;
-      font-size: 0.88rem;
+      background: rgba(6, 10, 20, 0.88);
+      color: var(--text-dim);
+      font-size: 0.84rem;
       font-weight: 700;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
       gap: 8px;
+      transition: background 0.15s, border-color 0.15s;
     }
-    .oled-btn:active { background: #0f172a; }
+    .oled-btn:active { background: #0f172a; border-color: var(--border-strong); }
 
+    /* Cards */
     .card {
       background: var(--card);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
       border: 1px solid var(--border);
       border-radius: 16px;
       padding: 14px 15px;
       display: flex;
       flex-direction: column;
       gap: 11px;
+      box-shadow: var(--shadow);
     }
 
     .label-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      font-size: 0.84rem;
+      font-size: 0.8rem;
       font-weight: 600;
       color: var(--muted);
       gap: 8px;
@@ -146,11 +211,18 @@
 
     .val-badge {
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 0.94rem;
+      font-variant-numeric: tabular-nums;
+      font-size: 0.9rem;
       font-weight: 800;
-      color: #7dd3fc;
+      color: var(--accent-2);
     }
-    .val-badge.boost { color: #fbbf24; }
+    .val-badge.boost { color: var(--amber); }
+
+    .saved-badge {
+      font-size: 0.72rem; font-weight: 700; color: var(--green-soft);
+      opacity: 0; transition: opacity 0.2s;
+    }
+    .saved-badge.show { opacity: 1; }
 
     input[type="text"] {
       width: 100%;
@@ -159,132 +231,173 @@
       border: 1px solid var(--border);
       border-radius: 11px;
       padding: 10px 13px;
-      font-size: 1rem;
+      font-size: 0.96rem;
       font-weight: 600;
       outline: none;
+      transition: border-color 0.15s;
     }
     input[type="text"]:focus { border-color: var(--accent); }
 
+    /* Stats Grid */
     .status-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
       gap: 8px;
     }
-
     .stat {
       background: var(--card-2);
       border: 1px solid var(--border);
       border-radius: 11px;
-      padding: 8px 11px;
+      padding: 9px 11px;
       display: flex;
       flex-direction: column;
       gap: 2px;
     }
-    .stat-k { font-size: 0.71rem; color: var(--muted); }
+    .stat-k { font-size: 0.69rem; color: var(--muted); font-weight: 600; }
     .stat-v {
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 0.88rem;
+      font-variant-numeric: tabular-nums;
+      font-size: 0.85rem;
       font-weight: 700;
       color: var(--text);
     }
-    .stat-v.ok { color: #86efac; }
-    .stat-v.warn { color: #fde68a; }
-    .stat-v.err { color: #fca5a5; }
+    .stat-v.ok { color: var(--green-soft); }
+    .stat-v.warn { color: var(--amber-soft); }
+    .stat-v.err { color: var(--rose-soft); }
 
+    /* Sliders */
     .slider-row {
       display: flex;
       align-items: center;
       gap: 8px;
     }
+    .range-wrap {
+      position: relative;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      min-width: 0;
+    }
+    .range-wrap.has-unity::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: 2px;
+      height: 16px;
+      border-radius: 2px;
+      background: rgba(226, 232, 240, 0.45);
+      pointer-events: none;
+      z-index: 0;
+    }
 
     input[type="range"] {
+      position: relative;
+      z-index: 1;
+      width: 100%;
       flex: 1;
       -webkit-appearance: none;
       appearance: none;
-      height: 9px;
+      height: 8px;
       border-radius: 999px;
-      background: var(--card-2);
-      border: 1px solid var(--border);
+      background: rgba(148, 163, 184, 0.22);
+      border: none;
       outline: none;
+      touch-action: pan-y;
     }
     input[type="range"]::-webkit-slider-thumb {
       -webkit-appearance: none;
       appearance: none;
-      width: 25px;
-      height: 25px;
+      width: 26px;
+      height: 26px;
       border-radius: 50%;
-      background: var(--accent);
-      border: 3px solid #061322;
-      box-shadow: 0 0 10px rgba(56, 189, 248, 0.45);
+      background: #f8fafc;
+      border: 3px solid var(--accent);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5), 0 0 0 3px rgba(56, 189, 248, 0.16);
     }
     input[type="range"]::-moz-range-thumb {
-      width: 23px;
-      height: 23px;
+      width: 22px;
+      height: 22px;
       border-radius: 50%;
-      background: var(--accent);
-      border: 3px solid #061322;
+      background: #f8fafc;
+      border: 3px solid var(--accent);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
     }
     input[type="range"].boost-range::-webkit-slider-thumb {
-      background: var(--amber);
-      box-shadow: 0 0 10px rgba(245, 158, 11, 0.65);
+      border-color: var(--amber);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5), 0 0 0 3px rgba(245, 158, 11, 0.24);
     }
+    input[type="range"].boost-range::-moz-range-thumb { border-color: var(--amber); }
 
     .step-btn {
-      min-width: 50px;
-      height: 40px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--card-2);
-      color: var(--text);
-      font-weight: 800;
-      font-size: 0.85rem;
-      cursor: pointer;
-    }
-    .step-btn.sm { min-width: 0; height: 30px; padding: 0 10px; font-size: 0.76rem; }
-    .step-btn:active { background: #263552; }
-
-    .mute-btn {
-      min-width: 88px;
+      min-width: 48px;
       height: 42px;
       border-radius: 10px;
       border: 1px solid var(--border);
       background: var(--card-2);
       color: var(--text);
       font-weight: 700;
-      font-size: 0.85rem;
+      font-size: 0.82rem;
       cursor: pointer;
+      font-variant-numeric: tabular-nums;
+      transition: background 0.12s, border-color 0.12s;
     }
-    .mute-btn.muted {
-      background: rgba(239, 68, 68, 0.25);
-      border-color: rgba(239, 68, 68, 0.7);
-      color: #fecaca;
+    .step-btn.sm { min-width: 0; height: 32px; padding: 0 10px; font-size: 0.74rem; border-radius: 8px; }
+    .step-btn:active { background: rgba(30, 41, 59, 0.85); border-color: var(--border-strong); }
+    .step-btn.preset-active {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: rgba(56, 189, 248, 0.55);
+      color: var(--accent-2);
     }
 
-    .eq-grid {
-      display: flex;
-      flex-direction: column;
-      gap: 9px;
+    .mute-btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      min-width: 84px;
+      height: 42px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      font-weight: 700;
+      font-size: 0.82rem;
+      cursor: pointer;
+      transition: background 0.12s, border-color 0.12s;
     }
+    .mute-btn.muted {
+      background: rgba(244, 63, 94, 0.18);
+      border-color: rgba(244, 63, 94, 0.55);
+      color: #fecdd3;
+    }
+
+    /* EQ */
+    .eq-presets {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+    .eq-grid { display: flex; flex-direction: column; gap: 11px; margin-top: 2px; }
     .eq-row {
       display: grid;
       grid-template-columns: 76px 1fr 56px;
       align-items: center;
-      gap: 8px;
-      font-size: 0.8rem;
+      gap: 9px;
+      font-size: 0.79rem;
     }
     .eq-name { color: var(--muted); font-weight: 600; }
     .eq-val {
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 0.8rem;
+      font-variant-numeric: tabular-nums;
+      font-size: 0.79rem;
       font-weight: 700;
       color: var(--text);
       text-align: right;
     }
 
     .hint {
-      font-size: 0.75rem;
+      font-size: 0.73rem;
       color: var(--muted);
-      line-height: 1.4;
+      line-height: 1.42;
       text-align: center;
     }
 
@@ -328,40 +441,56 @@
 <body>
   <main class="app">
     <div class="header">
-      <h1>LAN Audio Speaker</h1>
-      <p>Bộ thu âm thanh đồng bộ v2 · Stereo PCM / ADPCM / Mono</p>
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg class="ico" style="width:20px;height:20px" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M3 10v4h4l5 5V5L7 10H3zm13.5 2c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>
+          </svg>
+        </div>
+        <div>
+          <h1>LAN Audio Speaker</h1>
+          <p>Stereo PCM / ADPCM / Mono · Đồng bộ Wi-Fi</p>
+        </div>
+      </div>
+      <div class="live-pill" id="headerStatusPill">
+        <span class="live-dot" id="headerStatusDot"></span>
+        <span id="headerStatusText">Chưa bật</span>
+      </div>
     </div>
 
     <div class="banner" id="feedbackBanner">
-      ⚠️ <strong>Cảnh báo vòng lặp tiếng:</strong> Thiết bị này có vẻ chính là laptop đang thu âm thanh. Chỉ mở trang <code>/client</code> trên điện thoại để tránh hú/lặp tiếng!
+      <strong>Cảnh báo vòng lặp tiếng:</strong> Thiết bị này có vẻ chính là laptop đang thu âm thanh. Chỉ mở trang <code>/client</code> trên điện thoại để tránh hú và lặp tiếng.
     </div>
 
     <div class="banner click-banner" id="clickTestBanner">
-      🔔 CLICK TEST ĐANG BẬT — Kéo Delay để chập tiếng "tích" làm 1
+      CLICK TEST ĐANG BẬT — Kéo Delay để chập tiếng "tích" làm 1
     </div>
 
     <div class="banner pink-banner" id="pinkNoiseBanner">
-      🎛️ ĐANG ĐO CÂN ÂM LƯỢNG TỰ ĐỘNG (Pink Noise)...
+      ĐANG ĐO CÂN ÂM LƯỢNG TỰ ĐỘNG (Pink Noise)...
     </div>
 
     <div class="banner" id="resumeBanner" style="cursor:pointer; text-align:center;" role="button">
-      ▶ Âm thanh bị tạm ngắt bởi hệ thống — <strong>Chạm vào đây để tiếp tục phát</strong>
+      Âm thanh bị tạm ngắt bởi hệ thống — <strong>Chạm vào đây để tiếp tục phát</strong>
     </div>
 
     <button class="hero-btn" id="powerBtn" type="button">
-      <span id="powerIcon">🔊</span>
+      <span class="power-pulse" aria-hidden="true"></span>
+      <span id="powerIcon" aria-hidden="true">
+        <svg class="ico-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+      </span>
       <span id="powerText">KẾT NỐI &amp; BẬT LOA</span>
     </button>
 
     <button class="oled-btn" id="blackoutBtn" type="button">
-      <span>🌙</span>
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
       <span>Chế độ màn hình đen (Tiết kiệm pin)</span>
     </button>
 
     <section class="card">
       <div class="label-row">
         <label for="nameInput">Tên loa (tự lưu trên máy này)</label>
-        <span class="val-badge" id="savedBadge" style="font-size:0.74rem; color:#86efac;"></span>
+        <span class="saved-badge" id="savedBadge">Đã lưu</span>
       </div>
       <input id="nameInput" type="text" maxlength="40" placeholder="Ví dụ: Loa Xanh, Koleer, Loa Đồng Hồ" />
 
@@ -392,11 +521,14 @@
       </div>
       <div class="slider-row">
         <button class="step-btn" id="delayMinus" type="button">-5</button>
-        <input id="delaySlider" type="range" min="0" max="600" step="5" value="0" aria-label="Delay Offset" />
+        <div class="range-wrap">
+          <input id="delaySlider" type="range" min="0" max="600" step="5" value="0" aria-label="Delay Offset" />
+        </div>
         <button class="step-btn" id="delayPlus" type="button">+5</button>
+        <button class="step-btn" id="delayZeroBtn" type="button">0ms</button>
       </div>
       <div class="hint" id="bufferHint">
-        Đồng bộ 2 chiều với trang Quản trị laptop. Đệm chống giật hiện tại: 100ms, tự chỉnh nhịp nếu lệch quá ±35ms.
+        Đồng bộ 2 chiều với trang Quản trị laptop. Đệm chống giật: 100ms, chỉnh mượt 8–45ms, resync &gt; 60ms.
       </div>
     </section>
 
@@ -406,8 +538,11 @@
         <span class="val-badge" id="volVal">100%</span>
       </div>
       <div class="slider-row">
-        <button class="mute-btn" id="muteBtn" type="button">🔊 Bật</button>
-        <input id="volSlider" type="range" min="0" max="200" step="1" value="100" aria-label="Âm lượng" />
+        <button class="mute-btn" id="muteBtn" type="button">Bật</button>
+        <div class="range-wrap has-unity">
+          <input id="volSlider" type="range" min="0" max="200" step="1" value="100" aria-label="Âm lượng" />
+        </div>
+        <button class="step-btn" id="vol100Btn" type="button" title="Đặt về 100%">100%</button>
       </div>
       <div class="hint" id="volHint">
         Có <strong>DynamicsCompressorNode</strong> bảo vệ chống rè vỡ tiếng khi tăng trên 100%.
@@ -419,21 +554,27 @@
         <span>Chỉnh EQ 3 dải (riêng cho loa này)</span>
         <button class="step-btn sm" id="eqResetBtn" type="button">Reset EQ</button>
       </div>
+      <div class="eq-presets" role="group" aria-label="Preset EQ nhanh">
+        <button class="step-btn sm js-eq-preset" data-b="0" data-m="0" data-t="0" type="button">Phẳng</button>
+        <button class="step-btn sm js-eq-preset" data-b="5" data-m="-1" data-t="1" type="button">Bass+</button>
+        <button class="step-btn sm js-eq-preset" data-b="-2" data-m="4" data-t="2" type="button">Giọng hát</button>
+        <button class="step-btn sm js-eq-preset" data-b="1" data-m="0" data-t="5" type="button">Sáng rõ</button>
+      </div>
       <div class="eq-grid">
         <div class="eq-row">
           <span class="eq-name">Bass 120Hz</span>
           <input id="eqBass" type="range" min="-12" max="12" step="0.5" value="0" aria-label="EQ Bass" />
-          <span class="eq-val" id="eqBassVal">0.0 dB</span>
+          <span class="eq-val" id="eqBassVal">+0.0 dB</span>
         </div>
         <div class="eq-row">
           <span class="eq-name">Mid 1kHz</span>
           <input id="eqMid" type="range" min="-12" max="12" step="0.5" value="0" aria-label="EQ Mid" />
-          <span class="eq-val" id="eqMidVal">0.0 dB</span>
+          <span class="eq-val" id="eqMidVal">+0.0 dB</span>
         </div>
         <div class="eq-row">
           <span class="eq-name">Treble 6.5k</span>
           <input id="eqTreble" type="range" min="-12" max="12" step="0.5" value="0" aria-label="EQ Treble" />
-          <span class="eq-val" id="eqTrebleVal">0.0 dB</span>
+          <span class="eq-val" id="eqTrebleVal">+0.0 dB</span>
         </div>
       </div>
     </section>
@@ -467,6 +608,11 @@
       const FLAG_CODEC_ADPCM = 0x04;
       const INV_32768 = 1.0 / 32768.0;
 
+      const SVG_VOL_ON = '<svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>';
+      const SVG_VOL_OFF = '<svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>';
+      const SVG_POWER_PLAY = '<svg class="ico-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>';
+      const SVG_POWER_STOP = '<svg class="ico-lg" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2.5"/></svg>';
+
       // Exact IMA-ADPCM tables matching ima_adpcm.py bit-for-bit
       const IMA_INDEX_TABLE = new Int8Array([
         -1, -1, -1, -1, 2, 4, 6, 8,
@@ -497,6 +643,40 @@
       let lastClickFlag = false;
       let lastPinkFlag = false;
       let lastCodecLabel = "PCM";
+
+      // Painted slider helpers (zero external deps)
+      function paintRange(input, opts = {}) {
+        if (!input) return;
+        const min = Number(input.min || 0);
+        const max = Number(input.max || 100);
+        const val = Number(input.value || 0);
+        const pct = max > min ? Math.max(0, Math.min(100, ((val - min) / (max - min)) * 100)) : 0;
+        const track = "rgba(148, 163, 184, 0.22)";
+        if (opts.dual) {
+          if (pct <= 50) {
+            input.style.background = `linear-gradient(to right, #38bdf8 0%, #38bdf8 ${pct}%, ${track} ${pct}%, ${track} 100%)`;
+          } else {
+            input.style.background = `linear-gradient(to right, #38bdf8 0%, #38bdf8 50%, #f59e0b 50%, #f59e0b ${pct}%, ${track} ${pct}%, ${track} 100%)`;
+          }
+          return;
+        }
+        const color = opts.color || "#38bdf8";
+        input.style.background = `linear-gradient(to right, ${color} 0%, ${color} ${pct}%, ${track} ${pct}%, ${track} 100%)`;
+      }
+
+      function paintBiRange(input) {
+        if (!input) return;
+        const min = Number(input.min || -12);
+        const max = Number(input.max || 12);
+        const val = Number(input.value || 0);
+        const pct = max > min ? Math.max(0, Math.min(100, ((val - min) / (max - min)) * 100)) : 50;
+        const track = "rgba(148, 163, 184, 0.22)";
+        if (val >= 0) {
+          input.style.background = `linear-gradient(to right, ${track} 0%, ${track} 50%, #38bdf8 50%, #38bdf8 ${pct}%, ${track} ${pct}%, ${track} 100%)`;
+        } else {
+          input.style.background = `linear-gradient(to right, ${track} 0%, ${track} ${pct}%, #818cf8 ${pct}%, #818cf8 50%, ${track} 50%, ${track} 100%)`;
+        }
+      }
 
       if (["localhost", "127.0.0.1", "::1"].includes(location.hostname)) {
         el("feedbackBanner").classList.add("show");
@@ -552,9 +732,11 @@
       function saveConfig() {
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg));
-          el("savedBadge").textContent = "Đã lưu";
+          const sb = el("savedBadge");
+          sb.textContent = "Đã lưu";
+          sb.classList.add("show");
           clearTimeout(savedBadgeTimer);
-          savedBadgeTimer = setTimeout(() => { el("savedBadge").textContent = ""; }, 1200);
+          savedBadgeTimer = setTimeout(() => sb.classList.remove("show"), 1300);
         } catch {}
       }
 
@@ -724,7 +906,7 @@
       });
       el("blackoutBtn").addEventListener("click", enterBlackout);
 
-      // --- Media Session API (lock-screen controls & better mobile background priority) ---
+      // --- Media Session API ---
       function updateMediaSession() {
         if (!("mediaSession" in navigator)) return;
         try {
@@ -868,61 +1050,92 @@
         return `${v >= 0 ? "+" : ""}${Number(v).toFixed(1)} dB`;
       }
 
+      function updateEqPresetsHighlight() {
+        document.querySelectorAll(".js-eq-preset").forEach((btn) => {
+          const match =
+            Number(btn.dataset.b) === cfg.eqBass &&
+            Number(btn.dataset.m) === cfg.eqMid &&
+            Number(btn.dataset.t) === cfg.eqTreble;
+          btn.classList.toggle("preset-active", match);
+        });
+      }
+
       function updateVolumeUi() {
         const pct = Math.round(cfg.volume * 100);
-        el("volSlider").value = String(pct);
-        el("volSlider").classList.toggle("boost-range", pct > 100);
+        const vs = el("volSlider");
+        vs.value = String(pct);
+        vs.classList.toggle("boost-range", pct > 100);
+        paintRange(vs, { dual: true });
         el("volVal").textContent = `${pct}%`;
         el("volVal").classList.toggle("boost", pct > 100);
         el("volHint").innerHTML = pct > 100
-          ? `⚡ <strong>Chế độ Boost (${pct}%)</strong> — Soft Limiter đang chống rè vỡ tiếng.`
+          ? `<strong>Chế độ Boost (${pct}%)</strong> — Soft Limiter đang chống rè vỡ tiếng.`
           : `Có <strong>DynamicsCompressorNode</strong> bảo vệ chống rè vỡ tiếng khi tăng trên 100%.`;
       }
 
       function syncUiFromCfg() {
         el("nameInput").value = cfg.name;
-        el("delaySlider").value = String(cfg.delayMs);
+        const ds = el("delaySlider");
+        ds.value = String(cfg.delayMs);
         el("delayVal").textContent = `${cfg.delayMs} ms`;
+        paintRange(ds);
+
         updateVolumeUi();
+
         const muteBtn = el("muteBtn");
         muteBtn.classList.toggle("muted", cfg.muted);
-        muteBtn.textContent = cfg.muted ? "🔇 Đã tắt" : "🔊 Bật";
+        muteBtn.innerHTML = cfg.muted ? `${SVG_VOL_OFF}<span>Đã tắt</span>` : `${SVG_VOL_ON}<span>Bật</span>`;
 
-        el("eqBass").value = String(cfg.eqBass);
-        el("eqMid").value = String(cfg.eqMid);
-        el("eqTreble").value = String(cfg.eqTreble);
+        const eb = el("eqBass"), em = el("eqMid"), et = el("eqTreble");
+        eb.value = String(cfg.eqBass);
+        em.value = String(cfg.eqMid);
+        et.value = String(cfg.eqTreble);
+        paintBiRange(eb);
+        paintBiRange(em);
+        paintBiRange(et);
         el("eqBassVal").textContent = fmtDb(cfg.eqBass);
         el("eqMidVal").textContent = fmtDb(cfg.eqMid);
         el("eqTrebleVal").textContent = fmtDb(cfg.eqTreble);
+        updateEqPresetsHighlight();
         updateMediaSession();
       }
 
       function updatePowerButton() {
         const btn = el("powerBtn");
         btn.classList.toggle("active", wantPlaying);
-        el("powerIcon").textContent = wantPlaying ? "⏹" : "🔊";
+        el("powerIcon").innerHTML = wantPlaying ? SVG_POWER_STOP : SVG_POWER_PLAY;
         el("powerText").textContent = wantPlaying ? "ĐANG PHÁT — NHẤN ĐỂ DỪNG" : "KẾT NỐI & BẬT LOA";
         el("blackoutSub").textContent = `${cfg.name} · ${wantPlaying ? "Đang phát âm thanh" : "Chưa bật loa"}`;
       }
 
       function updateStatusUi() {
         const stEl = el("statStatus");
+        const hdDot = el("headerStatusDot");
+        const hdText = el("headerStatusText");
+        let label = "Chưa bật";
+        let cls = "";
+
         if (!wantPlaying) {
-          stEl.textContent = "Chưa bật";
-          stEl.className = "stat-v";
+          label = "Chưa bật";
         } else if (!ws || ws.readyState !== WebSocket.OPEN) {
-          stEl.textContent = "Đang kết nối lại...";
-          stEl.className = "stat-v warn";
+          label = "Đang nối lại...";
+          cls = "warn";
         } else if (cfg.muted) {
-          stEl.textContent = "Đã tắt tiếng";
-          stEl.className = "stat-v err";
+          label = "Đã tắt tiếng";
+          cls = "err";
         } else if (syncStatus === "adjusting") {
-          stEl.textContent = "Đang chỉnh nhịp";
-          stEl.className = "stat-v warn";
+          label = "Đang chỉnh nhịp";
+          cls = "warn";
         } else {
-          stEl.textContent = "Đồng bộ tốt";
-          stEl.className = "stat-v ok";
+          label = "Đồng bộ tốt";
+          cls = "ok";
         }
+
+        stEl.textContent = label;
+        stEl.className = "stat-v" + (cls ? ` ${cls}` : "");
+        hdText.textContent = label;
+        hdDot.className = "live-dot" + (cls ? ` ${cls}` : "");
+
         el("statPing").textContent = rttMs > 0 ? `${Math.round(rttMs)} ms · ${lastCodecLabel}` : `-- ms · ${lastCodecLabel}`;
         const dStr = `${currentDriftMs >= 0 ? "+" : ""}${Math.round(currentDriftMs)}`;
         el("statBuffer").textContent = wantPlaying ? `${Math.round(currentBufferMs)} / ${dStr} ms` : "-- / -- ms";
@@ -935,7 +1148,7 @@
       }
 
       function updateBufferHint() {
-        bufferHintEl.textContent = `Đồng bộ 2 chiều với laptop. Đệm: ${baseBufferMs}ms · chỉnh mượt 8–45ms (0.995–1.005x), resync > 60ms.`;
+        bufferHintEl.textContent = `Đồng bộ 2 chiều với laptop. Đệm: ${baseBufferMs}ms · chỉnh mượt 8–45ms, resync > 60ms.`;
       }
 
       function setBaseBuffer(ms) {
@@ -1109,7 +1322,6 @@
         const channels = view.getUint8(14);
         const flags = view.getUint8(15);
 
-        // Fast-drop stale backlog frames before spending CPU/GC decoding PCM or ADPCM
         const serverNowEstMs = performance.now() + clockOffsetMs;
         const packetAgeMs = clockLocked ? (serverNowEstMs - serverTsMs) : 0;
         if (clockLocked && packetAgeMs > (baseBufferMs + cfg.delayMs + 120)) {
@@ -1224,12 +1436,11 @@
           syncStatus = "synced";
         } else {
           needFadeIn = false;
-          // Smooth Drift Correction: gently warp playbackRate within [0.995, 1.005] for 8–45ms drift
           smoothedDriftMs += (rawDriftMs - smoothedDriftMs) * 0.18;
           const absDrift = Math.abs(smoothedDriftMs);
           if (absDrift >= 8.0) {
             const norm = Math.min(1.0, (absDrift - 8.0) / (45.0 - 8.0));
-            const delta = 0.0015 + norm * 0.0035; // strictly 0.0015 .. 0.005
+            const delta = 0.0015 + norm * 0.0035;
             playbackRate = smoothedDriftMs > 0 ? (1.0 + delta) : (1.0 - delta);
             syncStatus = absDrift > 15.0 ? "adjusting" : "synced";
           } else {
@@ -1462,7 +1673,6 @@
         }
       }
 
-      // --- Build Web Audio graph synchronously on user tap (iOS Safari compatible, NO AudioWorklet) ---
       function startSpeaker() {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (!AudioCtx) {
@@ -1472,8 +1682,6 @@
         if (!audioCtx) {
           audioCtx = new AudioCtx();
 
-          // Signal chain:
-          // source -> resyncGain -> eqLow -> eqMid -> eqHigh -> gainNode (0..200%) -> softLimiter -> destination
           softLimiter = audioCtx.createDynamicsCompressor();
           softLimiter.threshold.value = -2.0;
           softLimiter.knee.value = 4.0;
@@ -1491,7 +1699,6 @@
             if (audioCtx.state === "running") {
               resumeBannerEl.classList.remove("show");
             } else {
-              // Handle iOS Safari "interrupted" or "suspended" after phone call / Siri
               audioCtx.resume().catch(() => {});
               resumeBannerTimer = setTimeout(() => {
                 if (wantPlaying && audioCtx && audioCtx.state !== "running") {
@@ -1531,7 +1738,6 @@
         if (audioCtx.state === "suspended") {
           audioCtx.resume().catch(() => {});
         }
-        // Unlock iOS Safari hardware audio path immediately
         try {
           const unlockBuf = audioCtx.createBuffer(1, 1, audioCtx.sampleRate);
           const unlockSrc = audioCtx.createBufferSource();
@@ -1620,8 +1826,10 @@
         const clamped = Math.max(0, Math.min(600, Math.round(val / 5) * 5));
         cfg.delayMs = clamped;
         forceResync = true;
-        el("delaySlider").value = String(clamped);
+        const ds = el("delaySlider");
+        ds.value = String(clamped);
         el("delayVal").textContent = `${clamped} ms`;
+        paintRange(ds);
         persistAndSyncSoon(immediate);
       };
 
@@ -1629,6 +1837,7 @@
       el("delaySlider").addEventListener("change", () => updateDelay(Number(el("delaySlider").value), true));
       el("delayMinus").addEventListener("click", () => updateDelay(cfg.delayMs - 5, true));
       el("delayPlus").addEventListener("click", () => updateDelay(cfg.delayMs + 5, true));
+      el("delayZeroBtn").addEventListener("click", () => updateDelay(0, true));
 
       el("volSlider").addEventListener("input", () => {
         const pct = Math.max(0, Math.min(200, Number(el("volSlider").value)));
@@ -1644,6 +1853,12 @@
         updateVolumeUi();
         persistAndSyncSoon(true);
       });
+      el("vol100Btn").addEventListener("click", () => {
+        cfg.volume = 1.0;
+        applyGain();
+        updateVolumeUi();
+        persistAndSyncSoon(true);
+      });
 
       el("muteBtn").addEventListener("click", () => {
         cfg.muted = !cfg.muted;
@@ -1655,17 +1870,22 @@
       });
 
       const bindEq = (inputId, valId, field) => {
-        el(inputId).addEventListener("input", () => {
-          const val = clampEq(el(inputId).value);
+        const inp = el(inputId);
+        inp.addEventListener("input", () => {
+          const val = clampEq(inp.value);
           cfg[field] = val;
           el(valId).textContent = fmtDb(val);
+          paintBiRange(inp);
+          updateEqPresetsHighlight();
           applyEq();
           persistAndSyncSoon(false);
         });
-        el(inputId).addEventListener("change", () => {
-          const val = clampEq(el(inputId).value);
+        inp.addEventListener("change", () => {
+          const val = clampEq(inp.value);
           cfg[field] = val;
           el(valId).textContent = fmtDb(val);
+          paintBiRange(inp);
+          updateEqPresetsHighlight();
           applyEq();
           persistAndSyncSoon(true);
         });
@@ -1673,6 +1893,18 @@
       bindEq("eqBass", "eqBassVal", "eqBass");
       bindEq("eqMid", "eqMidVal", "eqMid");
       bindEq("eqTreble", "eqTrebleVal", "eqTreble");
+
+      document.querySelectorAll(".js-eq-preset").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          cfg.eqBass = clampEq(btn.dataset.b);
+          cfg.eqMid = clampEq(btn.dataset.m);
+          cfg.eqTreble = clampEq(btn.dataset.t);
+          applyEq();
+          syncUiFromCfg();
+          saveConfig();
+          sendStateTelemetry();
+        });
+      });
 
       el("eqResetBtn").addEventListener("click", () => {
         cfg.eqBass = 0;
