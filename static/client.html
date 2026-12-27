@@ -776,6 +776,7 @@
       let currentDriftMs = 0;
       let syncStatus = "idle";
       let underruns = 0;
+      let lastAudioPacketAt = 0;
 
       // Keep-awake & Blackout state
       let wakeLockSentinel = null;
@@ -1322,7 +1323,11 @@
         const channels = view.getUint8(14);
         const flags = view.getUint8(15);
 
-        const serverNowEstMs = performance.now() + clockOffsetMs;
+        const nowPerf = performance.now();
+        const sinceLastPktMs = lastAudioPacketAt > 0 ? (nowPerf - lastAudioPacketAt) : Infinity;
+        lastAudioPacketAt = nowPerf;
+
+        const serverNowEstMs = nowPerf + clockOffsetMs;
         const packetAgeMs = clockLocked ? (serverNowEstMs - serverTsMs) : 0;
         if (clockLocked && packetAgeMs > (baseBufferMs + cfg.delayMs + 120)) {
           lastSeq = seq;
@@ -1421,7 +1426,7 @@
           Math.abs(rawDriftMs) > 60.0;
 
         if (needsHardResync) {
-          if (!forceResync && nextPlayTimeSec > 0 && nextPlayTimeSec < nowSec + 0.008) {
+          if (!forceResync && nextPlayTimeSec > 0 && nextPlayTimeSec < nowSec + 0.008 && sinceLastPktMs < 1200) {
             underruns++;
           }
           if (forceResync || (nextPlayTimeSec > nowSec && rawDriftMs > 30.0) || nextPlayTimeSec > nowSec + 0.15) {
@@ -1490,6 +1495,7 @@
           clockSamples = [];
           clockLocked = false;
           lastSeq = null;
+          lastAudioPacketAt = 0;
           smoothedDriftMs = 0;
           forceResync = true;
           needFadeIn = true;
@@ -1605,6 +1611,7 @@
           pingInterval = null;
           telemetryInterval = null;
           lastSeq = null;
+          lastAudioPacketAt = 0;
           smoothedDriftMs = 0;
           stopAllScheduledAudio(false);
           updateStatusUi();
@@ -1765,6 +1772,7 @@
         lastClickFlag = false;
         lastPinkFlag = false;
         lastSeq = null;
+        lastAudioPacketAt = 0;
         clearTimers();
         stopAllScheduledAudio(true);
         fallbackToDirectOutput();

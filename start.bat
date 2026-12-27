@@ -57,9 +57,9 @@ echo [1/3] Moi truong ao .venv da san sang.
 echo [2/3] Bo qua buoc tao moi truong ao.
 
 :check_deps
-if not exist ".venv\.deps_installed" goto :install_deps
+if not exist ".venv\.deps_v2_installed" goto :install_deps
 echo [3/3] Kiem tra nhanh thu vien...
-".venv\Scripts\python.exe" -c "import fastapi, uvicorn, websockets, pyaudiowpatch, numpy, segno" >nul 2>nul
+".venv\Scripts\python.exe" -c "import fastapi, uvicorn, websockets, pyaudiowpatch, numpy, segno, pystray, PIL" >nul 2>nul
 if not errorlevel 1 goto :deps_ok
 echo Phat hien thieu thu vien, dang cai dat bo sung...
 goto :install_deps_run
@@ -71,7 +71,7 @@ echo [3/3] Dang cai dat thu vien tu requirements.txt...
 :install_deps_run
 ".venv\Scripts\python.exe" -m pip install -r requirements.txt
 if errorlevel 1 goto :deps_error
-echo ok> ".venv\.deps_installed"
+echo ok-v2> ".venv\.deps_v2_installed"
 goto :deps_ok
 
 :deps_error

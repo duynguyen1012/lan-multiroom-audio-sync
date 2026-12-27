@@ -41,7 +41,7 @@ if not errorlevel 1 goto :launch_tray
 echo Dang cai dat thu vien thieu tu requirements.txt...
 ".venv\Scripts\python.exe" -m pip install -r requirements.txt
 if errorlevel 1 goto :fail
-echo ok-v2> ".venv\.deps_installed"
+echo ok-v2> ".venv\.deps_v2_installed"
 
 :launch_tray
 start "" ".venv\Scripts\pythonw.exe" "tray_app.py"

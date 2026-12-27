@@ -192,6 +192,9 @@ class ServerController:
         with self._lock:
             if self.is_running:
                 return True
+            os.environ["LAN_AUDIO_PORT"] = str(self.port)
+            if "server" in sys.modules:
+                sys.modules["server"].SERVER_PORT = self.port
             config = uvicorn.Config(
                 "server:app",
                 host=self.host,
@@ -429,8 +432,19 @@ def main() -> int:
         args=(controller, icon_ref, stop_tip),
         daemon=True,
     ).start()
+    def _on_tray_setup(ic: pystray.Icon) -> None:
+        ic.visible = True
+        if not started:
+            try:
+                ic.notify(
+                    f"Không mở được cổng {args.port} (có thể đang bị ứng dụng khác chiếm). Nhấp chuột phải -> Xem Log.",
+                    APP_TITLE,
+                )
+            except Exception:
+                pass
+
     try:
-        icon.run()
+        icon.run(setup=_on_tray_setup)
     finally:
         stop_tip.set()
         controller.stop()

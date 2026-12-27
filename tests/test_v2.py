@@ -251,6 +251,26 @@ def run_unit_tests() -> None:
     assert vols[server.LOCAL_OUTPUT_CALIB_ID] == 2.0
     print(f"[OK] Unit: Auto leveling gain math verified {vols}")
 
+    # 8. Port parsing validation
+    assert server.parse_port("8080") == 8080
+    assert server.parse_port(8015) == 8015
+    assert server.parse_port("0", 8000) == 8000
+    assert server.parse_port("99999", 8000) == 8000
+    assert server.parse_port("abc", 8000) == 8000
+    assert server.parse_port(None, 8000) == 8000
+    print("[OK] Unit: server.parse_port validation verified")
+
+    # 9. Windows launcher scripts: pure ASCII, strict CRLF, unified .deps_v2_installed marker
+    for fname in ("start.bat", "start_tray.bat", "start_tray_hidden.vbs"):
+        raw = (PROJECT_DIR / fname).read_bytes()
+        assert all(b < 128 for b in raw), f"Non-ASCII byte found in {fname}"
+        assert b"\n" not in raw.replace(b"\r\n", b""), f"Bare LF found in {fname}"
+        text = raw.decode("ascii")
+        assert ".deps_v2_installed" in text, f"Missing unified marker in {fname}"
+    start_bat = (PROJECT_DIR / "start.bat").read_text(encoding="ascii")
+    assert "pystray" in start_bat and "PIL" in start_bat
+    print("[OK] Unit: Launchers pure ASCII + CRLF + unified .deps_v2_installed verified")
+
 
 def _http_get(path: str) -> tuple[int, bytes, str]:
     with urllib.request.urlopen(BASE_URL + path, timeout=5) as resp:
@@ -450,6 +470,8 @@ def main() -> None:
             "rawDriftMs > 30.0",
             "updateVolumeUi",
             "persistAndSyncSoon",
+            "lastAudioPacketAt",
+            "sinceLastPktMs < 1200",
         ):
             assert tok in c_html, f"Missing '{tok}' in client.html"
 

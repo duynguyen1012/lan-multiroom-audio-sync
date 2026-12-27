@@ -27,10 +27,21 @@ from pydantic import BaseModel
 
 from audio_capture import AUDIO_MODES, AudioCaptureEngine, server_now_ms
 
+def parse_port(raw: str | int | None, default: int = 8000) -> int:
+    """Parse a valid TCP port (1..65535), falling back to `default` on invalid values."""
+    if raw is None:
+        return default
+    try:
+        port = int(str(raw).strip())
+    except (TypeError, ValueError):
+        return default
+    return port if 1 <= port <= 65535 else default
+
+
 BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = BASE_DIR / "static"
 CONFIG_FILE = BASE_DIR / "config.json"
-SERVER_PORT = 8000
+SERVER_PORT = parse_port(os.environ.get("LAN_AUDIO_PORT"), 8000)
 
 VIRTUAL_ADAPTER_RE = re.compile(
     r"(vmware|vmnet|vethernet|wsl|hyper-v|virtualbox|vbox|docker|loopback|tailscale|zerotier|hamachi|bluetooth|npcap)",
@@ -66,6 +77,7 @@ def _parse_windows_ipconfig() -> list[tuple[str, str]]:
             encoding="utf-8",
             errors="ignore",
             timeout=3,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
         current_adapter = "Network"
         for raw_line in proc.stdout.splitlines():
@@ -436,6 +448,7 @@ auto_level_state: dict[str, Any] = {
 
 _audio_pump_task: asyncio.Task[None] | None = None
 _telemetry_task: asyncio.Task[None] | None = None
+_auto_recover_task: asyncio.Task[None] | None = None
 
 
 def _build_client_url(ip: str | None = None) -> str:
@@ -965,12 +978,50 @@ def _refresh_all_cached_devices() -> dict[str, Any]:
     return audio_status
 
 
+async def _auto_recover_audio_loop() -> None:
+    """Periodically attempt to recover WASAPI loopback capture after sleep/unplug errors."""
+    consecutive_failures = 0
+    try:
+        while True:
+            wait_sec = 10.0 if consecutive_failures >= 3 else 5.0
+            await asyncio.sleep(wait_sec)
+            if engine.click_test or engine.pink_noise:
+                continue
+            if engine.status != "error":
+                consecutive_failures = 0
+                continue
+            try:
+                audio_status = await asyncio.to_thread(_refresh_all_cached_devices)
+            except Exception:
+                consecutive_failures += 1
+                continue
+            if engine.status != "error":
+                consecutive_failures = 0
+                await broadcast_admin(
+                    {
+                        "type": "devices",
+                        "devices": loopback_devices,
+                        "default_device_index": default_device_index,
+                        "input_devices": input_devices,
+                        "default_input_index": _resolve_preferred_mic_index(),
+                        "output_devices": output_devices,
+                        "default_output_index": default_output_index,
+                        "audio": audio_status,
+                    }
+                )
+                await broadcast_stream_info()
+            else:
+                consecutive_failures += 1
+    except asyncio.CancelledError:
+        pass
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     global loopback_devices, default_device_index
     global input_devices, default_input_index
     global output_devices, default_output_index
-    global _audio_pump_task, _telemetry_task
+    global _audio_pump_task, _telemetry_task, _auto_recover_task
     global primary_ip, candidate_ips, all_local_ips, selected_ip
     global base_buffer_ms, preferred_mic_name
 
@@ -1023,6 +1074,7 @@ async def lifespan(app: FastAPI):
 
     _audio_pump_task = asyncio.create_task(engine.run_pump(broadcast_audio_packet))
     _telemetry_task = asyncio.create_task(_admin_telemetry_loop())
+    _auto_recover_task = asyncio.create_task(_auto_recover_audio_loop())
 
     print(
         f"[LAN Audio Sync v2] Dashboard: http://127.0.0.1:{SERVER_PORT} | "
@@ -1034,7 +1086,7 @@ async def lifespan(app: FastAPI):
     yield
 
     _cancel_auto_level_task()
-    for task in (_telemetry_task, _audio_pump_task):
+    for task in (_auto_recover_task, _telemetry_task, _audio_pump_task):
         if task is not None:
             task.cancel()
             try:
@@ -1604,7 +1656,13 @@ async def ws_admin_endpoint(ws: WebSocket) -> None:
 
 
 if __name__ == "__main__":
+    import argparse
     import uvicorn
+
+    parser = argparse.ArgumentParser(description="LAN Multi-Room Audio Sync v2 Server")
+    parser.add_argument("--port", type=int, default=SERVER_PORT, help="Cổng server (mặc định 8000)")
+    args = parser.parse_args()
+    SERVER_PORT = parse_port(args.port, SERVER_PORT)
 
     uvicorn.run(
         "server:app",
